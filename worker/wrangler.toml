@@ -1,0 +1,15 @@
+name = "vinay-frames-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Separate from your other projects (sitecraft-ai etc). Nothing is shared.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "vinay-frames-videos"
+
+[vars]
+# Your website address(es). Videos only play when watched from here.
+ALLOWED_ORIGINS = "https://multigameweb.github.io"
+
+# Admin password is a secret, set it in the Cloudflare dashboard:
+# Worker -> Settings -> Variables and Secrets -> Add -> Secret -> name ADMIN_PASSWORD

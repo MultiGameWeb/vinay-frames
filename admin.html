@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vinay Frames Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<style>
+/* VOICE work tool: a studio's upload desk
+   IDEA an editing bay's bin list: one upload panel, one ordered list of clips
+   PICTURE the video list itself with posters
+   COLOUR black & white, orange for upload/primary, blue for info, red only for delete
+   TYPE Sora headings + Inter
+   LAYOUT laptop: upload panel left, list right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f5f5f5);--soft:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--card:light-dark(#f6f6f6,#141414);--or:#ff7a1a;--bl:#2f7bff;--rd:#e5383b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans Telugu",system-ui,sans-serif}
+h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.15}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top h1{font-size:20px}
+.top a{color:var(--soft)}
+main{padding:24px max(4vw,16px);max-width:1240px;margin:0 auto}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.or{background:var(--or);border-color:var(--or);color:#111}
+.btn.rd{color:var(--rd);border-color:color-mix(in srgb,var(--rd) 50%,var(--line))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Inter,"Noto Sans Telugu",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.msg{margin-top:10px;font-size:14px;color:var(--soft);min-height:20px}
+.msg.err{color:var(--rd)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Vinay Frames · Admin</h1><a href="./">View website</a></header>
+
+<style>
+#login{max-width:380px;margin:8vh auto;padding:28px;border:1px solid var(--line);border-radius:16px}
+#login h2{font-size:24px;margin-bottom:6px}
+#login p{margin:0 0 8px;color:var(--soft)}
+#login .btn{width:100%;margin-top:16px}
+</style>
+<form id="login">
+  <h2>Admin login</h2>
+  <p>Only you can upload, hide or delete videos.</p>
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
+  <button class="btn or" type="submit">Login</button>
+  <div class="msg" id="loginMsg"></div>
+</form>
+
+<style>
+#app{display:none;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
+#app.on{display:grid}
+.panel{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}
+.panel h2{font-size:19px}
+.drop{margin-top:12px;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--soft);cursor:pointer;background:var(--bg)}
+.drop.has{border-color:var(--or);color:var(--ink)}
+.drop input{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}
+#up{width:100%;margin-top:16px}
+.lhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.lhead h2{font-size:22px}
+.lhead span{color:var(--soft);font-size:14px}
+.item{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+.item.hid{opacity:.6}
+.thumb{aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:6px;left:6px;background:#000c;color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px}
+.item h3{margin:0;font:600 17px Sora,Inter,sans-serif}
+.meta{color:var(--soft);font-size:14px;margin:2px 0 10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{min-height:40px;padding:0 12px;font-size:14px}
+.edit{grid-column:1/-1;display:none;border-top:1px solid var(--line);padding-top:6px}
+.edit.on{display:block}
+.confirm{grid-column:1/-1;display:none;background:color-mix(in srgb,var(--rd) 10%,transparent);border-radius:10px;padding:12px;font-size:15px}
+.confirm.on{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.emptyl{color:var(--soft);padding:30px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+@media(max-width:860px){#app.on{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.item{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<div id="app">
+  <form class="panel" id="upForm">
+    <h2>Upload a video</h2>
+    <div class="drop" id="drop" tabindex="0">
+      <input id="file" type="file" accept="video/mp4,video/*">
+      <span id="dropTxt">Tap to choose a video (MP4, any size)</span>
+    </div>
+    <label for="cat">Category</label>
+    <select id="cat"><option>Name reveal</option><option>Blessings</option><option>Birthday</option><option>Invitation</option><option>Other</option></select>
+    <div class="two">
+      <div><label for="t_en">Title (English)</label><input id="t_en" required placeholder="Masaram Dhruv Siddharth"></div>
+      <div><label for="t_te">Title (తెలుగు)</label><input id="t_te" placeholder="మసరం ధ్రువ్ సిద్ధార్థ్"></div>
+    </div>
+    <label for="d_en">Short line (English)</label>
+    <textarea id="d_en" placeholder="Hanuman delivers the name, a dragon reveals it."></textarea>
+    <label for="d_te">Short line (తెలుగు)</label>
+    <textarea id="d_te" placeholder="హనుమంతుడు పేరు తీసుకువస్తారు..."></textarea>
+    <div class="bar" id="bar"><i></i></div>
+    <button class="btn or" id="up" type="submit">Upload</button>
+    <div class="msg" id="upMsg"></div>
+  </form>
+
+  <section>
+    <div class="lhead"><h2>Your videos</h2><span id="count"></span></div>
+    <div id="list"></div>
+  </section>
+</div>
+</main>
+
+<script src="config.js"></script>
+<script>
+{
+const API = (window.VF_API || '').replace(/\/+$/, '');
+const PART = 20 * 1024 * 1024;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pw = '';
+try { pw = sessionStorage.getItem('vf-pw') || ''; } catch (e) {}
+let videos = [];
+
+async function call(method, path, body, type) {
+  const headers = { Authorization: 'Bearer ' + pw };
+  if (type) headers['Content-Type'] = type;
+  const r = await fetch(API + path, { method, headers, body: body && type === 'application/json' ? JSON.stringify(body) : body });
+  const data = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((data && data.error) || data || ('Error ' + r.status));
+  return data;
+}
+
+// ---------- login ----------
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!API) { $('loginMsg').textContent = 'Add the Worker address in config.js first.'; $('loginMsg').className = 'msg err'; return; }
+  pw = $('pw').value;
+  $('loginMsg').textContent = 'Checking...'; $('loginMsg').className = 'msg';
+  try { await load(); try { sessionStorage.setItem('vf-pw', pw); } catch (e2) {} show(); }
+  catch (err) { $('loginMsg').textContent = err.message; $('loginMsg').className = 'msg err'; }
+});
+function show() { $('login').style.display = 'none'; $('app').classList.add('on'); }
+
+// ---------- list ----------
+async function load() { videos = await call('GET', '/api/admin/videos'); renderList(); }
+function size(b) { return b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : Math.round(b / 1e6) + ' MB'; }
+function renderList() {
+  const shown = videos.filter(v => !v.hidden).length;
+  $('count').textContent = `${videos.length} total · ${shown} on website`;
+  if (!videos.length) { $('list').innerHTML = '<div class="emptyl">No videos yet. Upload your first one.</div>'; return; }
+  $('list').innerHTML = videos.map((v, i) => `
+    <article class="item${v.hidden ? ' hid' : ''}" data-id="${esc(v.id)}">
+      <div class="thumb">${v.poster ? `<img alt="" src="${esc(API)}/api/poster/${esc(v.id)}?v=${esc(v.posterV || 0)}">` : ''}${v.hidden ? '<span class="badge">Hidden</span>' : ''}</div>
+      <div>
+        <h3>${esc(v.title_en)}</h3>
+        <div class="meta">${esc(v.category)} · ${size(v.size || 0)}${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
+        <div class="acts">
+          <button class="btn" data-a="hide">${v.hidden ? 'Show on website' : 'Hide'}</button>
+          <button class="btn" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+          <button class="btn" data-a="down" ${i === videos.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+          <button class="btn" data-a="edit">Edit</button>
+          <button class="btn rd" data-a="del">Delete</button>
+        </div>
+      </div>
+      <form class="edit">
+        <label>Category</label><select name="category">${['Name reveal','Blessings','Birthday','Invitation','Other'].map(c => `<option${c === v.category ? ' selected' : ''}>${c}</option>`).join('')}</select>
+        <div class="two"><div><label>Title (English)</label><input name="title_en" value="${esc(v.title_en)}"></div><div><label>Title (తెలుగు)</label><input name="title_te" value="${esc(v.title_te)}"></div></div>
+        <label>Short line (English)</label><textarea name="desc_en">${esc(v.desc_en)}</textarea>
+        <label>Short line (తెలుగు)</label><textarea name="desc_te">${esc(v.desc_te)}</textarea>
+        <div class="acts" style="margin-top:12px"><button class="btn or" type="submit">Save</button><button class="btn" type="button" data-a="cancel">Cancel</button></div>
+      </form>
+      <div class="confirm"><span>Delete <b>${esc(v.title_en)}</b> forever?</span><button class="btn rd" data-a="del-yes">Yes, delete</button><button class="btn" data-a="del-no">Keep</button></div>
+    </article>`).join('');
+}
+
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const card = b.closest('.item'); const id = card.dataset.id;
+  const i = videos.findIndex(v => v.id === id); const v = videos[i];
+  try {
+    switch (b.dataset.a) {
+      case 'hide': b.disabled = true; Object.assign(v, await call('PATCH', '/api/admin/videos/' + id, { hidden: !v.hidden }, 'application/json')); renderList(); break;
+      case 'up': case 'down': {
+        const j = b.dataset.a === 'up' ? i - 1 : i + 1;
+        [videos[i], videos[j]] = [videos[j], videos[i]]; renderList();
+        await call('POST', '/api/admin/reorder', { ids: videos.map(x => x.id) }, 'application/json'); break;
+      }
+      case 'edit': card.querySelector('.edit').classList.add('on'); break;
+      case 'cancel': card.querySelector('.edit').classList.remove('on'); break;
+      case 'del': card.querySelector('.confirm').classList.add('on'); break;
+      case 'del-no': card.querySelector('.confirm').classList.remove('on'); break;
+      case 'del-yes': b.disabled = true; await call('DELETE', '/api/admin/videos/' + id); videos.splice(i, 1); renderList(); break;
+    }
+  } catch (err) { alertMsg(err.message); load().catch(() => {}); }
+});
+$('list').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target; const id = f.closest('.item').dataset.id;
+  const body = Object.fromEntries(new FormData(f).entries());
+  try { const nv = await call('PATCH', '/api/admin/videos/' + id, body, 'application/json'); Object.assign(videos.find(v => v.id === id), nv); renderList(); }
+  catch (err) { alertMsg(err.message); }
+});
+function alertMsg(t) { $('upMsg').textContent = t; $('upMsg').className = 'msg err'; }
+
+// ---------- upload ----------
+$('drop').addEventListener('click', () => $('file').click());
+$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+$('file').addEventListener('change', () => {
+  const f = $('file').files[0];
+  $('drop').classList.toggle('has', !!f);
+  $('dropTxt').textContent = f ? `${f.name} · ${size(f.size)}` : 'Tap to choose a video (MP4, any size)';
+  if (f && !$('t_en').value) $('t_en').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+});
+
+function poster(file) {
+  return new Promise(resolve => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.src = URL.createObjectURL(file);
+    const done = blob => { URL.revokeObjectURL(v.src); resolve(blob); };
+    v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(v.duration * 0.6, Math.max(1, v.duration - 2)); });
+    v.addEventListener('seeked', () => {
+      const c = document.createElement('canvas'); c.width = 960; c.height = Math.round(960 * v.videoHeight / v.videoWidth) || 540;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      c.toBlob(done, 'image/jpeg', 0.8);
+    }, { once: true });
+    v.addEventListener('error', () => done(null));
+    setTimeout(() => done(null), 15000);
+  });
+}
+
+$('upForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const file = $('file').files[0];
+  if (!file) { alertMsg('Choose a video first.'); return; }
+  const btn = $('up'); btn.disabled = true;
+  const bar = $('bar'), fill = bar.firstElementChild; bar.style.display = 'block'; fill.style.width = '0';
+  const msg = t => { $('upMsg').textContent = t; $('upMsg').className = 'msg'; };
+  let start;
+  try {
+    msg('Starting upload...');
+    start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size }, 'application/json');
+    const parts = []; const total = Math.ceil(file.size / PART);
+    for (let n = 1; n <= total; n++) {
+      const chunk = file.slice((n - 1) * PART, Math.min(n * PART, file.size));
+      let tries = 0;
+      for (;;) {
+        try { parts.push(await call('PUT', `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`, chunk, 'application/octet-stream')); break; }
+        catch (err) { if (++tries >= 3) throw err; msg(`Network slow, retrying part ${n}...`); await new Promise(r => setTimeout(r, 2000)); }
+      }
+      fill.style.width = Math.round(n / total * 100) + '%';
+      msg(`Uploading ${Math.round(n / total * 100)}% · ${size(Math.min(n * PART, file.size))} of ${size(file.size)}`);
+    }
+    msg('Finishing...');
+    const meta = { title_en: $('t_en').value.trim(), title_te: $('t_te').value.trim(), desc_en: $('d_en').value.trim(), desc_te: $('d_te').value.trim(), category: $('cat').value };
+    const nv = await call('POST', '/api/admin/upload/complete', { id: start.id, uploadId: start.uploadId, parts, meta }, 'application/json');
+    msg('Making thumbnail...');
+    const img = await poster(file);
+    if (img) { await call('PUT', '/api/admin/poster/' + nv.id, img, 'image/jpeg'); nv.poster = true; nv.posterV = Date.now(); }
+    videos.unshift(nv); renderList();
+    $('upForm').reset(); $('file').value = ''; $('drop').classList.remove('has'); $('dropTxt').textContent = 'Tap to choose a video (MP4, any size)';
+    msg('Done. The video is live on the website.');
+  } catch (err) {
+    alertMsg('Upload failed: ' + err.message);
+    if (start) call('POST', '/api/admin/upload/abort', { id: start.id, uploadId: start.uploadId }, 'application/json').catch(() => {});
+  } finally { btn.disabled = false; setTimeout(() => { bar.style.display = 'none'; }, 1500); }
+});
+
+// auto-login if this tab already logged in
+if (pw && API) load().then(show).catch(() => { pw = ''; });
+}
+</script>
+</body>
+</html>

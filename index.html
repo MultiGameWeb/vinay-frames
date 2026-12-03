@@ -1,1 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vinay Frames</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;500;700&display=swap">
+<style>
+/* VOICE occasion, calm and cinematic: a film studio's showreel card
+   IDEA a black-and-white film slate / cinema programme; colour only lives inside the videos
+   PICTURE the showreel playing large in a film frame, full width under the title
+   COLOUR pure black & white, orange #ff7a1a for action, blue #2f7bff for info
+   TYPE Sora display + Inter text, Noto Sans Telugu for Telugu
+   LAYOUT laptop: title row, then showreel full width; phone: title, video, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#f5f5f5);--soft:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--card:light-dark(#f6f6f6,#141414);--or:#ff7a1a;--bl:#2f7bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+html[lang=te] body{font-family:"Noto Sans Telugu",Inter,sans-serif}
+h1,h2,h3{font-family:Sora,"Noto Sans Telugu",Inter,sans-serif;line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}
+html[lang=te] h1,html[lang=te] h2,html[lang=te] h3{font-family:"Noto Sans Telugu",Sora,sans-serif;letter-spacing:0;line-height:1.3}
+h2{font-size:clamp(28px,4vw,40px)}
+.te{font-family:"Noto Sans Telugu",Inter,sans-serif}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;white-space:nowrap;border:0;font-size:16px;cursor:pointer}
+.btn.or{background:var(--or);color:#111}
+.btn.ghost{border:1.5px solid var(--ink);color:var(--ink);background:transparent}
+.btn:focus-visible,a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(--bl);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
 
+<style>
+.nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:700 19px Sora,sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo svg{width:30px;height:30px}
+.links{display:flex;gap:22px;flex-wrap:wrap}
+.links a{color:var(--soft);text-decoration:none;font-weight:500}
+.links a:hover{color:var(--ink)}
+.right{display:flex;gap:10px;align-items:center}
+.lang{display:flex;border:1.5px solid var(--line);border-radius:999px;padding:3px}
+.lang button{min-height:38px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--soft);font:600 14px Inter,"Noto Sans Telugu",sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:860px){.links{display:none}}
+@media(max-width:420px){.nav .btn{display:none}}
+</style>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top" aria-label="Vinay Frames home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="20" rx="3" fill="currentColor"/><path d="M13 11v10l8-5z" fill="var(--bg)"/><circle cx="26" cy="6" r="4" fill="var(--or)"/></svg>
+    Vinay Frames
+  </a>
+  <nav class="links"><a href="#work" data-te="మా వీడియోలు">Our videos</a><a href="#prices" data-te="ధరలు">Prices</a><a href="#how" data-te="ఎలా చేస్తాం">How it works</a><a href="#contact" data-te="సంప్రదించండి">Contact</a></nav>
+  <div class="right">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-en" aria-pressed="true">EN</button>
+      <button type="button" id="lang-te" aria-pressed="false">తెలుగు</button>
+    </div>
+    <a class="btn or" href="https://wa.me/917981587505?text=Hi%2C%20I%20saw%20your%20website.%20I%20want%20an%20AI%20video." target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+</div></header>
+
+<style>
+.hero{padding-bottom:clamp(32px,5vw,64px)}
+.hrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-bottom:clamp(22px,3vw,36px)}
+.hero h1{font-size:clamp(34px,5.2vw,62px)}
+.hero h1 span{display:block;color:var(--soft);font-weight:600;font-size:.62em;margin-top:8px}
+.hero p{margin:0 0 18px;color:var(--soft);font-size:17px;max-width:46ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.reel{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9;box-shadow:0 0 0 1px var(--line)}
+.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.reel .perf{position:absolute;left:0;right:0;height:16px;background:#000;z-index:1}
+.reel .top{top:0}.reel .bot{bottom:0}
+.tag{position:absolute;left:18px;bottom:28px;z-index:2;background:#000c;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.tag b{color:var(--or)}
+@media(max-width:760px){.hrow{grid-template-columns:minmax(0,1fr)}.reel{border-radius:12px}}
+</style>
+<section class="band hero" id="top"><div class="wrap">
+  <div class="hrow">
+    <h1><b data-te="ప్రతి కుటుంబ వేడుకకు AI వీడియోలు" style="font-weight:inherit">AI videos for every family moment</b><span data-te="నామకరణం, పెద్దల ఆశీస్సులు, ఆహ్వానాలు">Name reveals, blessings and invitations</span></h1>
+    <div>
+      <p data-te="దేవుళ్ళు మీ బిడ్డ పేరు రాసినట్లు. మన మధ్య లేని పెద్దలు ఆశీర్వదించినట్లు. సినిమా ట్రైలర్ లాగా, ఏ భాషలో అయినా.">Your baby's name written by the gods. Blessings from loved ones who are no longer with us. Made like a movie trailer, in any language.</p>
+      <div class="cta">
+        <a class="btn or" href="https://wa.me/917981587505?text=Hi%2C%20I%20want%20an%20AI%20video.%20Please%20share%20details." target="_blank" rel="noopener" data-te="WhatsApp లో ఆర్డర్ చేయండి">Order on WhatsApp</a>
+        <a class="btn ghost" href="#prices" data-te="ధరలు చూడండి">See prices</a>
+      </div>
+    </div>
+  </div>
+  <div class="reel">
+    <div class="perf top" aria-hidden="true"></div>
+    <video src="media/hero.mp4" poster="media/hero.jpg" autoplay muted loop playsinline disablepictureinpicture aria-label="Showreel: a fire dragon reveals a baby's name"></video>
+    <div class="perf bot" aria-hidden="true"></div>
+    <span class="tag"><b>●</b> <span data-te="మేము చేసిన నిజమైన వీడియో నుండి">From a real name reveal we made</span></span>
+  </div>
+</div></section>
+
+<style>
+.alt{background:var(--card);border-block:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.head p{margin:0;color:var(--soft);max-width:44ch}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.vid{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.vbox{position:relative;background:#000;aspect-ratio:16/9;-webkit-user-select:none;user-select:none}
+.vbox video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wm{position:absolute;z-index:2;pointer-events:none;color:#fff;opacity:.35;font:700 clamp(12px,1.6vw,16px) Sora,sans-serif;white-space:nowrap;animation:wm 18s linear infinite;text-shadow:0 1px 2px #000}
+@keyframes wm{0%{top:10%;left:8%}25%{top:58%;left:62%}50%{top:22%;left:55%}75%{top:66%;left:10%}100%{top:10%;left:8%}}
+.vid>div:last-child{padding:16px 18px 18px}
+.vid h3{font-size:19px}
+.vid p{margin:6px 0 0;color:var(--soft);font-size:15px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--bl) 14%,transparent);color:var(--bl);margin-bottom:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px}
+.chips button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,"Noto Sans Telugu",sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{grid-column:1/-1;color:var(--soft);padding:24px 0}
+.more{margin-top:20px;color:var(--soft);font-size:15px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="work"><div class="wrap">
+  <div class="head"><h2 data-te="మేము చేసిన వీడియోలు">Videos we made</h2><p data-te="మా కస్టమర్ల కోసం చేసిన నిజమైన వీడియోలు. ఇక్కడే ఎన్నిసార్లైనా చూడండి.">Real videos made for our customers. Watch here as many times as you like.</p></div>
+  <div class="chips" id="chips" role="group" aria-label="Filter videos"></div>
+  <div class="grid2" id="gallery"></div>
+  <p class="more" data-te="30+ కుటుంబాలకు వీడియోలు చేశాం.">30+ families served.</p>
+</div></section>
+
+<style>
+.svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.box{border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.box.hot{border:2px solid var(--or)}
+.box h3{font-size:22px}
+.box .sub{margin:-8px 0 0;color:var(--soft);font-size:15px}
+.rows{display:grid;margin:0;padding:0;list-style:none}
+.rows li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+.rows li span{color:var(--soft)}
+.rows li b{font:700 20px Sora,sans-serif;white-space:nowrap;color:var(--ink)}
+.box .go{margin-top:auto;align-self:start}
+.note{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.note div{padding:16px 18px;border-radius:12px;background:var(--card);font-size:15px}
+.note b{display:block;margin-bottom:2px}
+.note .o{color:var(--or)}.note .b{color:var(--bl)}
+@media(max-width:860px){.svc,.note{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="prices"><div class="wrap">
+  <div class="head"><h2 data-te="వీడియోలు మరియు ధరలు">Videos and prices</h2><p data-te="స్పష్టమైన ధరలు. మీ ఆలోచన WhatsApp లో చెప్పండి, మేము మొదలుపెడతాం.">One clear price. Tell us your idea on WhatsApp and we start.</p></div>
+  <div class="svc" id="services"></div>
+  <div class="note">
+    <div><b class="o" data-te="ఏ భాషలో అయినా">Any language</b><span data-te="తెలుగు, హిందీ, తమిళం, కన్నడ, మలయాళం, ఇంగ్లీష్ మరియు ఇతర భాషలు.">Telugu, Hindi, Tamil, Kannada, Malayalam, English and more.</span></div>
+    <div><b class="b" data-te="LED + మొబైల్">LED + mobile</b><span data-te="ఫంక్షన్ LED స్క్రీన్ కోసం Full HD, WhatsApp కోసం చిన్న వెర్షన్.">Full HD file for LED screens and a light version for WhatsApp.</span></div>
+    <div><b data-te="మీ ఫోటోలు">Your photos</b><span data-te="బిడ్డ, తల్లిదండ్రులు, కుటుంబ ఫోటోలు చివర్లో జోడిస్తాం.">Baby, parents and family photos added at the end.</span></div>
+  </div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{padding:24px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.step i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 18px Sora,sans-serif;font-style:normal;margin-bottom:14px}
+.step h3{font-size:19px;margin-bottom:6px}
+.step p{margin:0;color:var(--soft);font-size:15px}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="how"><div class="wrap">
+  <div class="head"><h2 data-te="ఎలా చేస్తాం">How it works</h2><p data-te="అంతా WhatsApp లోనే, చాలా సింపుల్.">Simple, all on WhatsApp.</p></div>
+  <div class="steps">
+    <div class="step"><i>1</i><h3 data-te="వివరాలు పంపండి">Send details</h3><p data-te="పేర్లు, ఫోటోలు, వేడుక, భాష. ఆశీస్సుల వీడియోకి మన మధ్య లేని పెద్దల ఫోటోలు.">Names, photos, the occasion and your language. For blessings, photos of your loved ones.</p></div>
+    <div class="step"><i>2</i><h3 data-te="మీ కథ తయారు చేస్తాం">We create your story</h3><p data-te="దేవుళ్ళు, ఆశీస్సులు, అక్షరాలు, సంగీతం, సినిమా ట్రైలర్ లాగా. చిన్న మార్పులు కూడా చేస్తాం.">Gods, blessings, letters and music, edited like a movie trailer. Small changes included.</p></div>
+    <div class="step"><i>3</i><h3 data-te="మీ వీడియో అందుకోండి">Get your video</h3><p data-te="ఫంక్షన్ LED స్క్రీన్ కోసం Full HD, షేర్ చేయడానికి మొబైల్ వెర్షన్.">Full HD for the LED screen at your function, plus a mobile version to share.</p></div>
+  </div>
+</div></section>
+
+<style>
+.end{background:#0a0a0a;color:#f5f5f5}
+.end .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
+.end h2{font-size:clamp(30px,4.4vw,48px)}
+.end p{color:#a3a3a3;margin:12px 0 0}
+.ways{display:grid;gap:12px}
+.ways a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-radius:14px;text-decoration:none;color:#f5f5f5;border:1px solid #2a2a2a;font-weight:600;flex-wrap:wrap}
+.ways a.w{background:var(--or);color:#111;border-color:var(--or)}
+.ways small{font-weight:500;opacity:.85;white-space:nowrap;font-size:15px}
+footer{background:#0a0a0a;color:#8a8a8a;border-top:1px solid #222;padding:20px max(5vw,16px);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){.end .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band end" id="contact"><div class="wrap">
+  <div>
+    <h2 data-te="మీ కుటుంబ వేడుకను మరపురానిదిగా చేయండి">Make your family's moment unforgettable</h2>
+    <p data-te="మీ వేడుక వివరాలు, ఫోటోలు పంపండి. ప్లాన్ మరియు వీడియో తేదీతో రిప్లై ఇస్తాం.">Message us your occasion and photos. We reply with the plan and your video date.</p>
+  </div>
+  <div class="ways">
+    <a class="w" href="https://wa.me/917981587505?text=Hi%2C%20I%20want%20an%20AI%20video.%20Please%20share%20details." target="_blank" rel="noopener"><span data-te="WhatsApp లో ఆర్డర్ చేయండి">Order on WhatsApp</span> <small>+91 79815 87505</small></a>
+    <a href="tel:+917981587505"><span data-te="కాల్ చేయండి">Call us</span> <small>+91 79815 87505</small></a>
+  </div>
+</div></section>
+<footer><span>© Vinay Frames · Instagram: Vinay Frames</span><span>WhatsApp / Call: +91 79815 87505</span></footer>
+
+<script src="config.js"></script>
+<script>
+{
+const WA = 'https://wa.me/917981587505?text=';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang = 'en';
+try { lang = localStorage.getItem('vf-lang') || 'en'; } catch (e) {}
+const T = o => o[lang] || o.en;
+
+let videos = [
+  {src:'media/dhruv.mp4', poster:'media/dhruv.jpg',
+   kind:{en:'Name reveal', te:'నామకరణ వీడియో'}, title:{en:'Masaram Dhruv Siddharth', te:'మసరం ధ్రువ్ సిద్ధార్థ్'},
+   text:{en:'Subrahmanya Swamy writes the name with the five elements. Hanuman delivers it, and a fire dragon reveals it.',
+         te:'సుబ్రహ్మణ్య స్వామి పంచభూతాలతో పేరు రాస్తారు. హనుమంతుడు తీసుకువస్తారు, అగ్ని డ్రాగన్ పేరు చూపిస్తుంది.'}},
+  {src:'media/yuvik.mp4', poster:'media/yuvik.jpg',
+   kind:{en:'Name reveal', te:'నామకరణ వీడియో'}, title:{en:'Yuvik Ram Goud', te:'యువిక్ రామ్ గౌడ్'},
+   text:{en:'Lord Vinayaka writes each letter with a god. Sri Rama’s golden arrow writes the name in the sky.',
+         te:'వినాయకుడు ప్రతి అక్షరం ఒక దేవుడితో రాస్తారు. శ్రీరాముడి బంగారు బాణం ఆకాశంలో పేరు రాస్తుంది.'}}
+];
+
+const services = [
+  {hot:true, msg:'Hi, I want a Name Reveal video.',
+   name:{en:'Name reveal video', te:'నామకరణ (నేమ్ రివీల్) వీడియో'},
+   sub:{en:'Gods write your baby’s name, or your own concept. Great for naming and cradle ceremonies.', te:'దేవుళ్ళు మీ బిడ్డ పేరు రాసినట్లు, లేదా మీ సొంత ఆలోచనతో. నామకరణం, ఉయ్యాల వేడుకలకు.'},
+   rows:[[{en:'Our ready video, your baby’s name', te:'మా వీడియోలో మీ బిడ్డ పేరు మార్చి'},'₹799'],
+         [{en:'New video, made fresh for you', te:'మీ కోసం కొత్త వీడియో'},'₹1,200'],
+         [{en:'Premium story, your own concept', te:'ప్రీమియం, మీ సొంత కథతో'},'₹2,499+']]},
+  {msg:'Hi, I want a Blessings video with late family members.',
+   name:{en:'Blessings from loved ones', te:'పెద్దల ఆశీస్సుల వీడియో'},
+   sub:{en:'Late grandparents and parents bless the wedding, function or new home.', te:'మన మధ్య లేని తాతయ్య, అమ్మమ్మ, అమ్మ, నాన్న పెళ్లి, ఫంక్షన్, గృహప్రవేశాన్ని ఆశీర్వదించినట్లు.'},
+   rows:[[{en:'1 or 2 persons', te:'1 లేదా 2 మంది'},'₹1,300'],[{en:'3 persons', te:'3 మంది'},'₹1,400'],
+         [{en:'4 persons', te:'4 మంది'},'₹1,500'],[{en:'5 persons', te:'5 మంది'},'₹1,700']]},
+  {msg:'Hi, I want a Birthday video with late family members.',
+   name:{en:'Birthday wishes from loved ones', te:'పెద్దల పుట్టినరోజు శుభాకాంక్షలు'},
+   sub:{en:'A late grandparent or parent wishes the birthday boy or girl.', te:'మన మధ్య లేని పెద్దలు పుట్టినరోజు శుభాకాంక్షలు చెప్పినట్లు.'},
+   rows:[[{en:'1 or 2 persons', te:'1 లేదా 2 మంది'},'₹1,300'],[{en:'3 to 5 persons', te:'3 నుండి 5 మంది'},'₹1,400 – 1,700']]},
+  {msg:'Hi, I want an AI Invitation video.',
+   name:{en:'AI invitation video', te:'AI ఆహ్వాన వీడియో'},
+   sub:{en:'Wedding, birthday, housewarming, cradle ceremony, any function.', te:'పెళ్లి, పుట్టినరోజు, గృహప్రవేశం, ఉయ్యాల వేడుక, ఏ ఫంక్షన్ అయినా.'},
+   rows:[[{en:'Invitation video', te:'ఆహ్వాన వీడియో'},'₹599']]}
+];
+const ORDER = {en:'Order this', te:'ఇది ఆర్డర్ చేయండి'};
+const CATS = [['all',{en:'All',te:'అన్నీ'}],['Name reveal',{en:'Name reveal',te:'నామకరణం'}],['Blessings',{en:'Blessings',te:'ఆశీస్సులు'}],['Birthday',{en:'Birthday',te:'పుట్టినరోజు'}],['Invitation',{en:'Invitation',te:'ఆహ్వానం'}]];
+const CAT_TE = Object.fromEntries(CATS.map(c => [c[0], c[1].te]));
+let cat = 'all';
+videos = videos.map(v => ({...v, cat:'Name reveal'}));
+const API = (window.VF_API || '').replace(/\/+$/, '');
+async function loadVideos() {
+  if (!API) return;
+  try {
+    const r = await fetch(API + '/api/videos');
+    if (!r.ok) return;
+    const list = await r.json();
+    if (!Array.isArray(list) || !list.length) return;
+    videos = list.map(v => ({
+      src: API + '/api/stream/' + encodeURIComponent(v.id),
+      poster: v.poster ? API + '/api/poster/' + encodeURIComponent(v.id) + '?v=' + (v.posterV || 0) : '',
+      cat: v.category || 'Name reveal',
+      kind: {en: v.category || 'Video', te: CAT_TE[v.category] || v.category || ''},
+      title: {en: v.title_en || '', te: v.title_te || v.title_en || ''},
+      text: {en: v.desc_en || '', te: v.desc_te || v.desc_en || ''}
+    }));
+    render();
+  } catch (e) {}
+}
+
+function render() {
+  const present = new Set(videos.map(v => v.cat));
+  const chips = CATS.filter(c => c[0] === 'all' || present.has(c[0]));
+  document.getElementById('chips').innerHTML = chips.length > 2 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
+  const shown = videos.filter(v => cat === 'all' || v.cat === cat);
+  document.getElementById('gallery').innerHTML = shown.length ? shown.map(v => `
+    <article class="vid">
+      <div class="vbox">
+        <video src="${esc(v.src)}" poster="${esc(v.poster)}" controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture preload="none" playsinline></video>
+        <span class="wm" aria-hidden="true">Vinay Frames</span>
+      </div>
+      <div><span class="pill">${esc(T(v.kind))}</span><h3>${esc(T(v.title))}</h3><p>${esc(T(v.text))}</p></div>
+    </article>`).join('') : `<p class="empty">${lang === 'te' ? 'ఈ విభాగంలో వీడియోలు త్వరలో.' : 'Videos in this section coming soon.'}</p>`;
+  document.getElementById('services').innerHTML = services.map(s => `
+    <div class="box${s.hot ? ' hot' : ''}">
+      <h3>${esc(T(s.name))}</h3>
+      <p class="sub">${esc(T(s.sub))}</p>
+      <ul class="rows">${s.rows.map(r => `<li><span>${esc(T(r[0]))}</span><b>${esc(r[1])}</b></li>`).join('')}</ul>
+      <a class="btn ${s.hot ? 'or' : 'ghost'} go" href="${WA + encodeURIComponent(s.msg)}" target="_blank" rel="noopener">${esc(T(ORDER))}</a>
+    </div>`).join('');
+  document.querySelectorAll('[data-te]').forEach(el => {
+    if (!el.dataset.en) el.dataset.en = el.textContent;
+    el.textContent = lang === 'te' ? el.dataset.te : el.dataset.en;
+  });
+  document.documentElement.lang = lang;
+  document.getElementById('lang-en').setAttribute('aria-pressed', lang === 'en');
+  document.getElementById('lang-te').setAttribute('aria-pressed', lang === 'te');
+}
+function setLang(l) { lang = l; try { localStorage.setItem('vf-lang', l); } catch (e) {} render(); }
+document.getElementById('lang-en').addEventListener('click', () => setLang('en'));
+document.getElementById('lang-te').addEventListener('click', () => setLang('te'));
+document.getElementById('chips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]'); if (!b) return;
+  cat = b.dataset.cat; render();
+});
+render();
+loadVideos();
+
+// one video at a time; no right-click / drag save on videos
+document.addEventListener('play', e => {
+  document.querySelectorAll('video').forEach(v => { if (v !== e.target && !v.muted) v.pause(); });
+}, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });
+document.addEventListener('dragstart', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });
+// pause playing videos when the tab or window is hidden
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) document.querySelectorAll('#gallery video').forEach(v => v.pause());
+});
+}
+</script>
+</body>
+</html>

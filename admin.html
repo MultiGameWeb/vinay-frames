@@ -90,11 +90,12 @@ textarea{min-height:64px;resize:vertical}
   <form class="panel" id="upForm">
     <h2>Upload a video</h2>
     <div class="drop" id="drop" tabindex="0">
-      <input id="file" type="file" accept="video/mp4,video/*">
-      <span id="dropTxt">Tap to choose a video (MP4, any size)</span>
+      <input id="file" type="file" accept="video/mp4,.mp4">
+      <span id="dropTxt">Tap to choose an MP4 video</span>
     </div>
+    <p class="msg">Large MP4 files upload in 20 MB parts. 100 MB and 300 MB+ videos are supported; keep this tab open until upload completes.</p>
     <label for="cat">Category</label>
-    <select id="cat"><option>Name reveal</option><option>Blessings</option><option>Birthday</option><option>Invitation</option><option>Other</option></select>
+    <select id="cat"><option>Name reveal</option><option>AI Blessings</option><option>Birthday Blessings</option><option>Saree Function Blessings</option><option>Christian Blessings</option><option>Invitation</option><option>Other</option></select>
     <div class="two">
       <div><label for="t_en">Title (English)</label><input id="t_en" required placeholder="Masaram Dhruv Siddharth"></div>
       <div><label for="t_te">Title (తెలుగు)</label><input id="t_te" placeholder="మసరం ధ్రువ్ సిద్ధార్థ్"></div>
@@ -119,8 +120,9 @@ textarea{min-height:64px;resize:vertical}
 <script>
 {
 const API = (window.VF_API || '').replace(/\/+$/, '');
-const PART = 20 * 1024 * 1024;
+const PART = 20 * 1024 * 1024; // 20 MiB chunks: supports large MP4 uploads (100 MB, 300 MB+).
 const $ = id => document.getElementById(id);
+const CATEGORIES = ['Name reveal', 'AI Blessings', 'Birthday Blessings', 'Saree Function Blessings', 'Christian Blessings', 'Invitation', 'Other'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let pw = '';
 try { pw = sessionStorage.getItem('vf-pw') || ''; } catch (e) {}
@@ -168,7 +170,7 @@ function renderList() {
         </div>
       </div>
       <form class="edit">
-        <label>Category</label><select name="category">${['Name reveal','Blessings','Birthday','Invitation','Other'].map(c => `<option${c === v.category ? ' selected' : ''}>${c}</option>`).join('')}</select>
+        <label>Category</label><select name="category">${CATEGORIES.map(c => `<option${c === v.category ? ' selected' : ''}>${c}</option>`).join('')}</select>
         <div class="two"><div><label>Title (English)</label><input name="title_en" value="${esc(v.title_en)}"></div><div><label>Title (తెలుగు)</label><input name="title_te" value="${esc(v.title_te)}"></div></div>
         <label>Short line (English)</label><textarea name="desc_en">${esc(v.desc_en)}</textarea>
         <label>Short line (తెలుగు)</label><textarea name="desc_te">${esc(v.desc_te)}</textarea>

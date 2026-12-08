@@ -236,7 +236,7 @@ const services = [
    rows:[[{en:'Invitation video', te:'ఆహ్వాన వీడియో'},'₹599']]}
 ];
 const ORDER = {en:'Order this', te:'ఇది ఆర్డర్ చేయండి'};
-const CATS = [['all',{en:'All',te:'అన్నీ'}],['Name reveal',{en:'Name reveal',te:'నామకరణం'}],['Blessings',{en:'Blessings',te:'ఆశీస్సులు'}],['Birthday',{en:'Birthday',te:'పుట్టినరోజు'}],['Invitation',{en:'Invitation',te:'ఆహ్వానం'}]];
+const CATS = [['all',{en:'All',te:'అన్నీ'}],['Name reveal',{en:'Name reveal',te:'నేమ్ రివీల్'}],['AI Blessings',{en:'AI blessings',te:'AI ఆశీస్సులు'}],['Birthday Blessings',{en:'Birthday blessings',te:'పుట్టినరోజు ఆశీస్సులు'}],['Saree Function Blessings',{en:'Saree function blessings',te:'సారె ఫంక్షన్ ఆశీస్సులు'}],['Christian Blessings',{en:'Christian blessings',te:'క్రైస్తవ ఆశీస్సులు'}],['Invitation',{en:'Invitation',te:'ఆహ్వానం'}],['Other',{en:'Other',te:'ఇతర వీడియోలు'}]];
 const CAT_TE = Object.fromEntries(CATS.map(c => [c[0], c[1].te]));
 let cat = 'all';
 videos = videos.map(v => ({...v, cat:'Name reveal'}));
@@ -263,7 +263,7 @@ async function loadVideos() {
 function render() {
   const present = new Set(videos.map(v => v.cat));
   const chips = CATS.filter(c => c[0] === 'all' || present.has(c[0]));
-  document.getElementById('chips').innerHTML = chips.length > 2 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
+  document.getElementById('chips').innerHTML = chips.length > 1 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
   const shown = videos.filter(v => cat === 'all' || v.cat === cat);
   document.getElementById('gallery').innerHTML = shown.length ? shown.map(v => `
     <article class="vid">

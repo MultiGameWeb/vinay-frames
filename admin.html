@@ -110,7 +110,7 @@ textarea{min-height:64px;resize:vertical}
   </form>
 
   <section>
-    <div class="lhead"><h2>Your videos</h2><span id="count"></span></div>
+    <div class="lhead"><h2>Your videos</h2><span id="count">Private view counts · admin only</span></div>
     <div id="list"></div>
   </section>
 </div>
@@ -160,7 +160,7 @@ function renderList() {
       <div class="thumb">${v.poster ? `<img alt="" src="${esc(API)}/api/poster/${esc(v.id)}?v=${esc(v.posterV || 0)}">` : ''}${v.hidden ? '<span class="badge">Hidden</span>' : ''}</div>
       <div>
         <h3>${esc(v.title_en)}</h3>
-        <div class="meta">${esc(v.category)} · ${size(v.size || 0)}${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
+        <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${Number(v.views || 0).toLocaleString()} views${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
         <div class="acts">
           <button class="btn" data-a="hide">${v.hidden ? 'Show on website' : 'Hide'}</button>
           <button class="btn" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>

@@ -215,7 +215,7 @@ $('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 
 $('file').addEventListener('change', () => {
   const f = $('file').files[0];
   $('drop').classList.toggle('has', !!f);
-  $('dropTxt').textContent = f ? `${f.name} · ${size(f.size)}` : 'Tap to choose a video (MP4, any size)';
+  $('dropTxt').textContent = f ? `${f.name} · ${size(f.size)}` : 'Tap to choose an MP4 video';
   if (f && !$('t_en').value) $('t_en').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
 });
 
@@ -240,6 +240,7 @@ $('upForm').addEventListener('submit', async e => {
   e.preventDefault();
   const file = $('file').files[0];
   if (!file) { alertMsg('Choose a video first.'); return; }
+  if (!/\\.mp4$/i.test(file.name)) { alertMsg('Please choose an MP4 video. Other formats are not supported by this uploader yet.'); return; }
   const btn = $('up'); btn.disabled = true;
   const bar = $('bar'), fill = bar.firstElementChild; bar.style.display = 'block'; fill.style.width = '0';
   const msg = t => { $('upMsg').textContent = t; $('upMsg').className = 'msg'; };
@@ -265,7 +266,7 @@ $('upForm').addEventListener('submit', async e => {
     const img = await poster(file);
     if (img) { await call('PUT', '/api/admin/poster/' + nv.id, img, 'image/jpeg'); nv.poster = true; nv.posterV = Date.now(); }
     videos.unshift(nv); renderList();
-    $('upForm').reset(); $('file').value = ''; $('drop').classList.remove('has'); $('dropTxt').textContent = 'Tap to choose a video (MP4, any size)';
+    $('upForm').reset(); $('file').value = ''; $('drop').classList.remove('has'); $('dropTxt').textContent = 'Tap to choose an MP4 video';
     msg('Done. The video is live on the website.');
   } catch (err) {
     alertMsg('Upload failed: ' + err.message);

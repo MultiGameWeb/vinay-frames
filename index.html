@@ -249,6 +249,7 @@ async function loadVideos() {
     const list = await r.json();
     if (!Array.isArray(list) || !list.length) return;
     videos = list.map(v => ({
+      id: v.id,
       src: API + '/api/stream/' + encodeURIComponent(v.id),
       poster: v.poster ? API + '/api/poster/' + encodeURIComponent(v.id) + '?v=' + (v.posterV || 0) : '',
       cat: v.category || 'Name reveal',
@@ -266,7 +267,7 @@ function render() {
   document.getElementById('chips').innerHTML = chips.length > 1 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
   const shown = videos.filter(v => cat === 'all' || v.cat === cat);
   document.getElementById('gallery').innerHTML = shown.length ? shown.map(v => `
-    <article class="vid">
+    <article class="vid" data-video-id="${esc(v.id || '')}">
       <div class="vbox">
         <video src="${esc(v.src)}" poster="${esc(v.poster)}" controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture preload="none" playsinline></video>
         <span class="wm" aria-hidden="true">Vinay Frames</span>
@@ -301,6 +302,23 @@ loadVideos();
 // one video at a time; no right-click / drag save on videos
 document.addEventListener('play', e => {
   document.querySelectorAll('video').forEach(v => { if (v !== e.target && !v.muted) v.pause(); });
+
+  // Count one gallery-video view per video per browser tab session.
+  const video = e.target;
+  const card = video && video.closest ? video.closest('#gallery .vid') : null;
+  const id = card && card.dataset.videoId;
+  if (id && API) {
+    const key = 'vf-viewed-' + id;
+    let alreadyCounted = false;
+    try {
+      alreadyCounted = sessionStorage.getItem(key) === '1';
+      if (!alreadyCounted) sessionStorage.setItem(key, '1');
+    } catch (err) {}
+    if (!alreadyCounted) {
+      fetch(API + '/api/view/' + encodeURIComponent(id), { method: 'POST', mode: 'cors', keepalive: true })
+        .catch(() => { try { sessionStorage.removeItem(key); } catch (err) {} });
+    }
+  }
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });
 document.addEventListener('dragstart', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });

@@ -27,6 +27,18 @@ export default {
         const list = (await readList(env)).filter(v => !v.hidden).map(publicView);
         return json(list, 200, cors, 'public, max-age=30');
       }
+      const viewMatch = path.match(/^\/api\/view\/([\w-]+)$/);
+      if (req.method === 'POST' && viewMatch) {
+        if (!isAllowedWebsiteOrigin(req, env)) return text('Forbidden', 403, cors);
+        const id = safeId(viewMatch[1]);
+        const list = await readList(env);
+        const video = list.find(v => v.id === id && !v.hidden);
+        if (!video) return json({ error: 'Not found' }, 404, cors);
+        video.views = Math.max(0, Number(video.views) || 0) + 1;
+        await writeList(env, list);
+        return json({ ok: true }, 202, cors, 'no-store');
+      }
+
       let m;
       if (req.method === 'GET' && (m = path.match(/^\/api\/stream\/([\w-]+)$/))) {
         if (!refererOk(req, env)) return text('Watch on Vinay Frames website only', 403, cors);
@@ -67,7 +79,7 @@ export default {
           const obj = await up.complete(b.parts);
           const list = await readList(env);
           const meta = clean(b.meta || {});
-          list.unshift({ id, size: obj.size, created: new Date().toISOString(), hidden: false, poster: false,
+          list.unshift({ id, size: obj.size, created: new Date().toISOString(), hidden: false, poster: false, views: 0,
             title_en: meta.title_en || 'New video', title_te: meta.title_te || '', desc_en: meta.desc_en || '', desc_te: meta.desc_te || '',
             category: meta.category || 'Name reveal' });
           await writeList(env, list);
@@ -147,6 +159,10 @@ function isAdmin(req, env, url) {
 }
 function allowedOrigins(env) {
   return (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+function isAllowedWebsiteOrigin(req, env) {
+  const origin = req.headers.get('Origin') || '';
+  return allowedOrigins(env).includes(origin);
 }
 function corsHeaders(req, env) {
   const origin = req.headers.get('Origin') || '';

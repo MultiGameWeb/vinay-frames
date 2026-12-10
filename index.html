@@ -105,7 +105,7 @@ h2{font-size:clamp(28px,4vw,40px)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .vid{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .vbox{position:relative;background:#000;aspect-ratio:16/9;-webkit-user-select:none;user-select:none}
-.vbox video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vbox video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#000;touch-action:manipulation}
 .wm{position:absolute;z-index:2;pointer-events:none;color:#fff;opacity:.35;font:700 clamp(12px,1.6vw,16px) Sora,sans-serif;white-space:nowrap;animation:wm 18s linear infinite;text-shadow:0 1px 2px #000}
 @keyframes wm{0%{top:10%;left:8%}25%{top:58%;left:62%}50%{top:22%;left:55%}75%{top:66%;left:10%}100%{top:10%;left:8%}}
 .vid>div:last-child{padding:16px 18px 18px}
@@ -117,7 +117,14 @@ h2{font-size:clamp(28px,4vw,40px)}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .empty{grid-column:1/-1;color:var(--soft);padding:24px 0}
 .more{margin-top:20px;color:var(--soft);font-size:15px}
-@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  .grid2{grid-template-columns:minmax(0,1fr);gap:16px}
+  .vbox.portrait{aspect-ratio:9/16;width:min(100%,420px);margin-inline:auto}
+  .vid>div:last-child{padding:14px 16px 16px}
+  .vid h3{font-size:clamp(17px,4.5vw,19px);overflow-wrap:anywhere}
+  .vid p{font-size:15px;overflow-wrap:anywhere}
+  .chips button{min-height:44px;padding-inline:14px}
+}
 </style>
 <section class="band alt" id="work"><div class="wrap">
   <div class="head"><h2 data-te="మేము చేసిన వీడియోలు">Videos we made</h2><p data-te="మా కస్టమర్ల కోసం చేసిన నిజమైన వీడియోలు. ఇక్కడే ఎన్నిసార్లైనా చూడండి.">Real videos made for our customers. Watch here as many times as you like.</p></div>
@@ -299,6 +306,16 @@ document.getElementById('chips').addEventListener('click', e => {
 });
 render();
 loadVideos();
+
+// Keep portrait clips portrait-shaped on phones; landscape clips remain 16:9.
+document.getElementById('gallery').addEventListener('loadedmetadata', e => {
+  const video = e.target;
+  if (!(video instanceof HTMLVideoElement)) return;
+  const box = video.closest('.vbox');
+  if (box && video.videoWidth && video.videoHeight) {
+    box.classList.toggle('portrait', video.videoHeight > video.videoWidth);
+  }
+}, true);
 
 // one video at a time; no right-click / drag save on videos
 document.addEventListener('play', e => {

@@ -136,6 +136,34 @@ async function call(method, path, body, type) {
   if (!r.ok) throw new Error((data && data.error) || data || ('Error ' + r.status));
   return data;
 }
+// Upload a single R2 multipart chunk and report real byte-level browser progress.
+function uploadPartWithProgress(path, chunk, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', API + path);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + pw);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.upload.addEventListener('progress', e => {
+      if (e.lengthComputable) onProgress(e.loaded, e.total);
+    });
+    xhr.addEventListener('load', () => {
+      const contentType = xhr.getResponseHeader('Content-Type') || '';
+      let data = xhr.responseText;
+      if (contentType.includes('json')) {
+        try { data = JSON.parse(xhr.responseText); }
+        catch (err) { reject(new Error('Invalid response from upload server')); return; }
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error((data && data.error) || data || ('Upload error ' + xhr.status)));
+        return;
+      }
+      resolve(data);
+    });
+    xhr.addEventListener('error', () => reject(new Error('Network error while uploading this part')));
+    xhr.addEventListener('abort', () => reject(new Error('Upload was cancelled')));
+    xhr.send(chunk);
+  });
+}
 
 // ---------- login ----------
 $('login').addEventListener('submit', async e => {
@@ -248,19 +276,38 @@ $('upForm').addEventListener('submit', async e => {
     msg('Starting upload...');
     start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size, contentType: file.type || '' }, 'application/json');
     const parts = []; const total = Math.ceil(file.size / PART);
+    let uploadedBytes = 0;
+    let lastPercent = -1;
     for (let n = 1; n <= total; n++) {
       const chunk = file.slice((n - 1) * PART, Math.min(n * PART, file.size));
+      const partPath = `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`;
       let tries = 0;
       for (;;) {
-        try { parts.push(await call('PUT', `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`, chunk, 'application/octet-stream')); break; }
-        catch (err) { if (++tries >= 3) throw err; msg(`Network slow, retrying part ${n}...`); await new Promise(r => setTimeout(r, 2000)); }
+        try {
+          const result = await uploadPartWithProgress(partPath, chunk, loaded => {
+            const sent = Math.min(file.size, uploadedBytes + loaded);
+            const percent = Math.min(99, Math.floor(sent / file.size * 100));
+            if (percent !== lastPercent) {
+              lastPercent = percent;
+              fill.style.width = percent + '%';
+              msg(`Uploading ${percent}% · ${size(sent)} of ${size(file.size)}`);
+            }
+          });
+          parts.push(result);
+          uploadedBytes += chunk.size;
+          break;
+        } catch (err) {
+          if (++tries >= 3) throw err;
+          msg(`Network slow, retrying part ${n}...`);
+          await new Promise(r => setTimeout(r, 2000));
+        }
       }
-      fill.style.width = Math.round(n / total * 100) + '%';
-      msg(`Uploading ${Math.round(n / total * 100)}% · ${size(Math.min(n * PART, file.size))} of ${size(file.size)}`);
     }
     msg('Finishing...');
     const meta = { title_en: $('t_en').value.trim(), title_te: $('t_te').value.trim(), desc_en: $('d_en').value.trim(), desc_te: $('d_te').value.trim(), category: $('cat').value };
     const nv = await call('POST', '/api/admin/upload/complete', { id: start.id, key: start.key, filename: start.filename, contentType: start.contentType, uploadId: start.uploadId, parts, meta }, 'application/json');
+    fill.style.width = '100%';
+    msg(`Upload 100% · ${size(file.size)} of ${size(file.size)}`);
     msg('Making thumbnail...');
     const img = await poster(file);
     if (img) { await call('PUT', '/api/admin/poster/' + nv.id, img, 'image/jpeg'); nv.poster = true; nv.posterV = Date.now(); }

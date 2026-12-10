@@ -342,10 +342,14 @@ async function uploadOne(file, title, index, totalFiles, completedBytes, totalBy
     }, 'application/json');
     $('bar').firstElementChild.style.width = Math.min(99, Math.floor((completedBytes + file.size) / totalBytes * 100)) + '%';
     $('upMsg').textContent = `Video ${index + 1}/${totalFiles}: making thumbnail for ${file.name}...`;
-    const image = await poster(file);
-    if (image) {
-      await call('PUT', '/api/admin/poster/' + video.id, image, 'image/jpeg');
-      video.poster = true; video.posterV = Date.now();
+    try {
+      const image = await poster(file);
+      if (image) {
+        await call('PUT', '/api/admin/poster/' + video.id, image, 'image/jpeg');
+        video.poster = true; video.posterV = Date.now();
+      }
+    } catch (thumbnailError) {
+      // Unsupported browser preview formats still upload successfully; poster can be added later.
     }
     videos.unshift(video);
     renderList();
@@ -366,6 +370,7 @@ $('upForm').addEventListener('submit', async e => {
   let completedFiles = 0;
   btn.disabled = true;
   $('file').disabled = true;
+  $('queue').querySelectorAll('input,button').forEach(el => { el.disabled = true; });
   const bar = $('bar'), fill = bar.firstElementChild;
   bar.style.display = 'block'; fill.style.width = '0%';
   $('upMsg').className = 'msg';

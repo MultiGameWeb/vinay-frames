@@ -82,24 +82,29 @@ textarea{min-height:64px;resize:vertical}
 .confirm{grid-column:1/-1;display:none;background:color-mix(in srgb,var(--rd) 10%,transparent);border-radius:10px;padding:12px;font-size:15px}
 .confirm.on{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .emptyl{color:var(--soft);padding:30px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+.queue{display:grid;gap:8px;margin-top:12px}
+.queue:empty{display:none}
+.queue-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.queue-file{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.queue-item input{font-size:14px;padding:8px}
+.queue-item .btn{min-height:36px;padding:0 10px;font-size:13px}
+@media(max-width:520px){.queue-item{grid-template-columns:minmax(0,1fr) auto}.queue-item input{grid-column:1/-1;grid-row:2}}
 @media(max-width:860px){#app.on{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.item{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <main>
 <div id="app">
   <form class="panel" id="upForm">
-    <h2>Upload a video</h2>
+    <h2>Upload videos</h2>
     <div class="drop" id="drop" tabindex="0">
-      <input id="file" type="file" accept="video/*">
-      <span id="dropTxt">Tap to choose a video (MP4, MOV, WebM, AVI, MKV and more)</span>
+      <input id="file" type="file" accept="video/*" multiple>
+      <span id="dropTxt">Choose one or more videos (MP4, MOV, WebM, AVI, MKV and more)</span>
     </div>
-    <p class="msg">Large videos upload in 20 MB parts. MP4, MOV, WebM, AVI, MKV and other video formats can be stored. Keep this tab open until upload completes. Browser playback depends on the video format and codec.</p>
+    <p class="msg">Select multiple videos and upload them in one batch. Files upload one by one in 20 MB parts. Keep this tab open until the batch finishes. Playback depends on browser support for each format and codec.</p>
+    <div id="queue" class="queue" aria-live="polite"></div>
     <label for="cat">Category</label>
     <select id="cat"><option>Name reveal</option><option>AI Blessings</option><option>Birthday Blessings</option><option>Saree Function Blessings</option><option>Christian Blessings</option><option>Invitation</option><option>Other</option></select>
-    <div class="two">
-      <div><label for="t_en">Title (English)</label><input id="t_en" required placeholder="Masaram Dhruv Siddharth"></div>
-      <div><label for="t_te">Title (తెలుగు)</label><input id="t_te" placeholder="మసరం ధ్రువ్ సిద్ధార్థ్"></div>
-    </div>
+    <label for="t_te">Title (తెలుగు, optional – same for this batch)</label><input id="t_te" placeholder="తెలుగు శీర్షిక (అవసరమైతే)">
     <label for="d_en">Short line (English)</label>
     <textarea id="d_en" placeholder="Hanuman delivers the name, a dragon reveals it."></textarea>
     <label for="d_te">Short line (తెలుగు)</label>
@@ -240,11 +245,37 @@ function alertMsg(t) { $('upMsg').textContent = t; $('upMsg').className = 'msg e
 // ---------- upload ----------
 $('drop').addEventListener('click', () => $('file').click());
 $('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+let selectedFiles = [];
+function fileTitle(file) { return file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); }
+function renderQueue() {
+  $('queue').innerHTML = selectedFiles.map((item, i) => `
+    <div class="queue-item" data-queue-index="${i}">
+      <div class="queue-file">${i + 1}. ${esc(item.file.name)} · ${size(item.file.size)}</div>
+      <input type="text" data-queue-title="${i}" value="${esc(item.title)}" aria-label="English title for ${esc(item.file.name)}">
+      <button class="btn" type="button" data-queue-remove="${i}">Remove</button>
+    </div>`).join('');
+  $('drop').classList.toggle('has', selectedFiles.length > 0);
+  $('dropTxt').textContent = selectedFiles.length
+    ? `${selectedFiles.length} video(s) selected · ${size(selectedFiles.reduce((sum, item) => sum + item.file.size, 0))} total`
+    : 'Choose one or more videos (MP4, MOV, WebM, AVI, MKV and more)';
+}
 $('file').addEventListener('change', () => {
-  const f = $('file').files[0];
-  $('drop').classList.toggle('has', !!f);
-  $('dropTxt').textContent = f ? `${f.name} · ${size(f.size)}` : 'Tap to choose an MP4 video';
-  if (f && !$('t_en').value) $('t_en').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  for (const file of Array.from($('file').files || [])) {
+    const duplicate = selectedFiles.some(item => item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified);
+    if (!duplicate) selectedFiles.push({ file, title: fileTitle(file) });
+  }
+  $('file').value = '';
+  renderQueue();
+});
+$('queue').addEventListener('input', e => {
+  const input = e.target.closest('input[data-queue-title]');
+  if (input) selectedFiles[Number(input.dataset.queueTitle)].title = input.value;
+});
+$('queue').addEventListener('click', e => {
+  const button = e.target.closest('button[data-queue-remove]');
+  if (!button) return;
+  selectedFiles.splice(Number(button.dataset.queueRemove), 1);
+  renderQueue();
 });
 
 function poster(file) {
@@ -264,60 +295,103 @@ function poster(file) {
   });
 }
 
-$('upForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const file = $('file').files[0];
-  if (!file) { alertMsg('Choose a video first.'); return; }
-  const btn = $('up'); btn.disabled = true;
-  const bar = $('bar'), fill = bar.firstElementChild; bar.style.display = 'block'; fill.style.width = '0';
-  const msg = t => { $('upMsg').textContent = t; $('upMsg').className = 'msg'; };
+async function uploadOne(file, title, index, totalFiles, completedBytes, totalBytes, partsProgress) {
   let start;
   try {
-    msg('Starting upload...');
     start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size, contentType: file.type || '' }, 'application/json');
-    const parts = []; const total = Math.ceil(file.size / PART);
+    const parts = [];
+    const totalParts = Math.ceil(file.size / PART);
     let uploadedBytes = 0;
-    let lastPercent = -1;
-    for (let n = 1; n <= total; n++) {
+    for (let n = 1; n <= totalParts; n++) {
       const chunk = file.slice((n - 1) * PART, Math.min(n * PART, file.size));
       const partPath = `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`;
       let tries = 0;
       for (;;) {
         try {
           const result = await uploadPartWithProgress(partPath, chunk, loaded => {
-            const sent = Math.min(file.size, uploadedBytes + loaded);
-            const percent = Math.min(99, Math.floor(sent / file.size * 100));
-            if (percent !== lastPercent) {
-              lastPercent = percent;
-              fill.style.width = percent + '%';
-              msg(`Uploading ${percent}% · ${size(sent)} of ${size(file.size)}`);
-            }
+            const fileSent = Math.min(file.size, uploadedBytes + loaded);
+            const filePercent = Math.min(99, Math.floor(fileSent / file.size * 100));
+            const batchPercent = Math.min(99, Math.floor((completedBytes + fileSent) / totalBytes * 100));
+            const overallSent = Math.min(totalBytes, completedBytes + fileSent);
+            $('bar').firstElementChild.style.width = batchPercent + '%';
+            $('upMsg').className = 'msg';
+            $('upMsg').textContent = `Video ${index + 1}/${totalFiles} · ${file.name} · ${filePercent}% · Overall ${batchPercent}% (${size(overallSent)} of ${size(totalBytes)})`;
           });
           parts.push(result);
           uploadedBytes += chunk.size;
           break;
         } catch (err) {
           if (++tries >= 3) throw err;
-          msg(`Network slow, retrying part ${n}...`);
-          await new Promise(r => setTimeout(r, 2000));
+          $('upMsg').textContent = `Network slow. Retrying ${file.name}, part ${n}...`;
+          await new Promise(resolve => setTimeout(resolve, 2000));
         }
       }
     }
-    msg('Finishing...');
-    const meta = { title_en: $('t_en').value.trim(), title_te: $('t_te').value.trim(), desc_en: $('d_en').value.trim(), desc_te: $('d_te').value.trim(), category: $('cat').value };
-    const nv = await call('POST', '/api/admin/upload/complete', { id: start.id, key: start.key, filename: start.filename, contentType: start.contentType, uploadId: start.uploadId, parts, meta }, 'application/json');
-    fill.style.width = '100%';
-    msg(`Upload 100% · ${size(file.size)} of ${size(file.size)}`);
-    msg('Making thumbnail...');
-    const img = await poster(file);
-    if (img) { await call('PUT', '/api/admin/poster/' + nv.id, img, 'image/jpeg'); nv.poster = true; nv.posterV = Date.now(); }
-    videos.unshift(nv); renderList();
-    $('upForm').reset(); $('file').value = ''; $('drop').classList.remove('has'); $('dropTxt').textContent = 'Tap to choose an MP4 video';
-    msg('Upload complete. Playback depends on browser support for this format and codec.');
+    $('upMsg').className = 'msg';
+    $('upMsg').textContent = `Video ${index + 1}/${totalFiles}: saving ${file.name}...`;
+    const meta = {
+      title_en: title.trim() || fileTitle(file),
+      title_te: $('t_te').value.trim(),
+      desc_en: $('d_en').value.trim(),
+      desc_te: $('d_te').value.trim(),
+      category: $('cat').value
+    };
+    const video = await call('POST', '/api/admin/upload/complete', {
+      id: start.id, key: start.key, filename: start.filename, contentType: start.contentType,
+      uploadId: start.uploadId, parts, meta
+    }, 'application/json');
+    $('bar').firstElementChild.style.width = Math.min(99, Math.floor((completedBytes + file.size) / totalBytes * 100)) + '%';
+    $('upMsg').textContent = `Video ${index + 1}/${totalFiles}: making thumbnail for ${file.name}...`;
+    const image = await poster(file);
+    if (image) {
+      await call('PUT', '/api/admin/poster/' + video.id, image, 'image/jpeg');
+      video.poster = true; video.posterV = Date.now();
+    }
+    videos.unshift(video);
+    renderList();
+    return file.size;
   } catch (err) {
-    alertMsg('Upload failed: ' + err.message);
     if (start) call('POST', '/api/admin/upload/abort', { id: start.id, key: start.key, uploadId: start.uploadId }, 'application/json').catch(() => {});
-  } finally { btn.disabled = false; setTimeout(() => { bar.style.display = 'none'; }, 1500); }
+    throw err;
+  }
+}
+
+$('upForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!selectedFiles.length) { alertMsg('Choose one or more videos first.'); return; }
+  const btn = $('up');
+  const batch = selectedFiles.slice();
+  const totalBytes = batch.reduce((sum, item) => sum + item.file.size, 0);
+  let completedBytes = 0;
+  let completedFiles = 0;
+  btn.disabled = true;
+  $('file').disabled = true;
+  const bar = $('bar'), fill = bar.firstElementChild;
+  bar.style.display = 'block'; fill.style.width = '0%';
+  $('upMsg').className = 'msg';
+  try {
+    for (let i = 0; i < batch.length; i++) {
+      const item = batch[i];
+      $('upMsg').textContent = `Starting video ${i + 1}/${batch.length}: ${item.file.name}...`;
+      const sizeDone = await uploadOne(item.file, item.title, i, batch.length, completedBytes, totalBytes);
+      completedBytes += sizeDone;
+      completedFiles++;
+      selectedFiles = selectedFiles.filter(entry => entry !== item);
+      renderQueue();
+      fill.style.width = Math.floor(completedBytes / totalBytes * 100) + '%';
+    }
+    fill.style.width = '100%';
+    $('upMsg').className = 'msg';
+    $('upMsg').textContent = `All done! ${completedFiles} video(s) uploaded successfully.`;
+    $('t_te').value = ''; $('d_en').value = ''; $('d_te').value = '';
+  } catch (err) {
+    $('upMsg').className = 'msg err';
+    $('upMsg').textContent = `${completedFiles} video(s) completed. Remaining files are still in the queue. Error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    $('file').disabled = false;
+    setTimeout(() => { if (completedFiles === batch.length) bar.style.display = 'none'; }, 2500);
+  }
 });
 
 // auto-login if this tab already logged in

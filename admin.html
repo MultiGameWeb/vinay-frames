@@ -90,10 +90,10 @@ textarea{min-height:64px;resize:vertical}
   <form class="panel" id="upForm">
     <h2>Upload a video</h2>
     <div class="drop" id="drop" tabindex="0">
-      <input id="file" type="file" accept="video/mp4,.mp4">
-      <span id="dropTxt">Tap to choose an MP4 video</span>
+      <input id="file" type="file" accept="video/*">
+      <span id="dropTxt">Tap to choose a video (MP4, MOV, WebM, AVI, MKV and more)</span>
     </div>
-    <p class="msg">Large MP4 files upload in 20 MB parts. 100 MB and 300 MB+ videos are supported; keep this tab open until upload completes.</p>
+    <p class="msg">Large videos upload in 20 MB parts. MP4, MOV, WebM, AVI, MKV and other video formats can be stored. Keep this tab open until upload completes. Browser playback depends on the video format and codec.</p>
     <label for="cat">Category</label>
     <select id="cat"><option>Name reveal</option><option>AI Blessings</option><option>Birthday Blessings</option><option>Saree Function Blessings</option><option>Christian Blessings</option><option>Invitation</option><option>Other</option></select>
     <div class="two">
@@ -122,7 +122,7 @@ textarea{min-height:64px;resize:vertical}
 const API = (window.VF_API || '').replace(/\/+$/, '');
 const PART = 20 * 1024 * 1024; // 20 MiB chunks: supports large MP4 uploads (100 MB, 300 MB+).
 const $ = id => document.getElementById(id);
-const CATEGORIES = ['Name reveal', 'AI Blessings', 'Birthday Blessings', 'Saree Function Blessings', 'Christian Blessings', 'Invitation', 'Other'];
+const CATEGORIES = ['Name reveal', 'AI Blessings', 'Birthday Blessings', 'Saree Function Blessings', 'Christian Blessings', 'Blessings', 'Invitation', 'Other'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let pw = '';
 try { pw = sessionStorage.getItem('vf-pw') || ''; } catch (e) {}
@@ -160,7 +160,7 @@ function renderList() {
       <div class="thumb">${v.poster ? `<img alt="" src="${esc(API)}/api/poster/${esc(v.id)}?v=${esc(v.posterV || 0)}">` : ''}${v.hidden ? '<span class="badge">Hidden</span>' : ''}</div>
       <div>
         <h3>${esc(v.title_en)}</h3>
-        <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${Number(v.views || 0).toLocaleString()} views${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
+        <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${esc((v.filename || 'video.mp4').split('.').pop().toUpperCase())} · ${Number(v.views || 0).toLocaleString()} views${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
         <div class="acts">
           <button class="btn" data-a="hide">${v.hidden ? 'Show on website' : 'Hide'}</button>
           <button class="btn" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
@@ -240,20 +240,19 @@ $('upForm').addEventListener('submit', async e => {
   e.preventDefault();
   const file = $('file').files[0];
   if (!file) { alertMsg('Choose a video first.'); return; }
-  if (!/\\.mp4$/i.test(file.name)) { alertMsg('Please choose an MP4 video. Other formats are not supported by this uploader yet.'); return; }
   const btn = $('up'); btn.disabled = true;
   const bar = $('bar'), fill = bar.firstElementChild; bar.style.display = 'block'; fill.style.width = '0';
   const msg = t => { $('upMsg').textContent = t; $('upMsg').className = 'msg'; };
   let start;
   try {
     msg('Starting upload...');
-    start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size }, 'application/json');
+    start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size, contentType: file.type || '' }, 'application/json');
     const parts = []; const total = Math.ceil(file.size / PART);
     for (let n = 1; n <= total; n++) {
       const chunk = file.slice((n - 1) * PART, Math.min(n * PART, file.size));
       let tries = 0;
       for (;;) {
-        try { parts.push(await call('PUT', `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`, chunk, 'application/octet-stream')); break; }
+        try { parts.push(await call('PUT', `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`, chunk, 'application/octet-stream')); break; }
         catch (err) { if (++tries >= 3) throw err; msg(`Network slow, retrying part ${n}...`); await new Promise(r => setTimeout(r, 2000)); }
       }
       fill.style.width = Math.round(n / total * 100) + '%';
@@ -261,16 +260,16 @@ $('upForm').addEventListener('submit', async e => {
     }
     msg('Finishing...');
     const meta = { title_en: $('t_en').value.trim(), title_te: $('t_te').value.trim(), desc_en: $('d_en').value.trim(), desc_te: $('d_te').value.trim(), category: $('cat').value };
-    const nv = await call('POST', '/api/admin/upload/complete', { id: start.id, uploadId: start.uploadId, parts, meta }, 'application/json');
+    const nv = await call('POST', '/api/admin/upload/complete', { id: start.id, key: start.key, filename: start.filename, contentType: start.contentType, uploadId: start.uploadId, parts, meta }, 'application/json');
     msg('Making thumbnail...');
     const img = await poster(file);
     if (img) { await call('PUT', '/api/admin/poster/' + nv.id, img, 'image/jpeg'); nv.poster = true; nv.posterV = Date.now(); }
     videos.unshift(nv); renderList();
     $('upForm').reset(); $('file').value = ''; $('drop').classList.remove('has'); $('dropTxt').textContent = 'Tap to choose an MP4 video';
-    msg('Done. The video is live on the website.');
+    msg('Upload complete. Playback depends on browser support for this format and codec.');
   } catch (err) {
     alertMsg('Upload failed: ' + err.message);
-    if (start) call('POST', '/api/admin/upload/abort', { id: start.id, uploadId: start.uploadId }, 'application/json').catch(() => {});
+    if (start) call('POST', '/api/admin/upload/abort', { id: start.id, key: start.key, uploadId: start.uploadId }, 'application/json').catch(() => {});
   } finally { btn.disabled = false; setTimeout(() => { bar.style.display = 'none'; }, 1500); }
 });
 

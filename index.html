@@ -223,25 +223,24 @@ let videos = [
 ];
 
 const services = [
-  {hot:true, msg:'Hi, I want a Name Reveal video.',
-   name:{en:'Name reveal video', te:'నామకరణ (నేమ్ రివీల్) వీడియో'},
-   sub:{en:'Gods write your baby’s name, or your own concept. Great for naming and cradle ceremonies.', te:'దేవుళ్ళు మీ బిడ్డ పేరు రాసినట్లు, లేదా మీ సొంత ఆలోచనతో. నామకరణం, ఉయ్యాల వేడుకలకు.'},
-   rows:[[{en:'Our ready video, your baby’s name', te:'మా వీడియోలో మీ బిడ్డ పేరు మార్చి'},'₹799'],
-         [{en:'New video, made fresh for you', te:'మీ కోసం కొత్త వీడియో'},'₹1,200'],
-         [{en:'Premium story, your own concept', te:'ప్రీమియం, మీ సొంత కథతో'},'₹2,499+']]},
-  {msg:'Hi, I want a Blessings video with late family members.',
-   name:{en:'Blessings from loved ones', te:'పెద్దల ఆశీస్సుల వీడియో'},
-   sub:{en:'Late grandparents and parents bless the wedding, function or new home.', te:'మన మధ్య లేని తాతయ్య, అమ్మమ్మ, అమ్మ, నాన్న పెళ్లి, ఫంక్షన్, గృహప్రవేశాన్ని ఆశీర్వదించినట్లు.'},
-   rows:[[{en:'1 or 2 persons', te:'1 లేదా 2 మంది'},'₹1,300'],[{en:'3 persons', te:'3 మంది'},'₹1,400'],
-         [{en:'4 persons', te:'4 మంది'},'₹1,500'],[{en:'5 persons', te:'5 మంది'},'₹1,700']]},
-  {msg:'Hi, I want a Birthday video with late family members.',
-   name:{en:'Birthday wishes from loved ones', te:'పెద్దల పుట్టినరోజు శుభాకాంక్షలు'},
-   sub:{en:'A late grandparent or parent wishes the birthday boy or girl.', te:'మన మధ్య లేని పెద్దలు పుట్టినరోజు శుభాకాంక్షలు చెప్పినట్లు.'},
-   rows:[[{en:'1 or 2 persons', te:'1 లేదా 2 మంది'},'₹1,300'],[{en:'3 to 5 persons', te:'3 నుండి 5 మంది'},'₹1,400 – 1,700']]},
-  {msg:'Hi, I want an AI Invitation video.',
+  {hot:true, msg:'Hi, I want a fresh Name Reveal video for LED screen.',
+   name:{en:'Name reveal video', te:'నేమ్ రివీల్ వీడియో'},
+   sub:{en:'A fresh custom-made name reveal video for your baby. LED screen-ready video is included.', te:'మీ బిడ్డ కోసం కొత్తగా ప్రత్యేకంగా తయారు చేసే నేమ్ రివీల్ వీడియో. LED స్క్రీన్‌పై ప్రదర్శించడానికి సరిపోయే వీడియో కూడా ఉంటుంది.'},
+   rows:[[{en:'New video, made fresh for you · LED screen included', te:'కొత్తగా మీకోసం తయారు చేసే వీడియో · LED స్క్రీన్‌తో'},'₹1,199'],
+         [{en:'4K Name Reveal video', te:'4K నేమ్ రివీల్ వీడియో'},'₹2,999']]},
+  {msg:'Hi, I want a Blessings video with 4 or 5 late family members.',
+   name:{en:'Blessings from loved ones', te:'స్వర్గస్తులైన కుటుంబ సభ్యుల ఆశీస్సులు'},
+   sub:{en:'Bring 4 or 5 late loved ones together in one video for a wedding, birthday or family function. LED screen-ready video included.', te:'పెళ్లి, పుట్టినరోజు లేదా కుటుంబ వేడుక కోసం మన మధ్య లేని 4 లేదా 5 మంది కుటుంబ సభ్యులను ఒకే వీడియోలో చూపించవచ్చు. LED స్క్రీన్ కోసం వీడియో కూడా ఉంటుంది.'},
+   rows:[[{en:'4 or 5 late persons in one video · LED screen included', te:'ఒకే వీడియోలో 4 లేదా 5 మంది స్వర్గస్తులైన వారు · LED స్క్రీన్‌తో'},'₹1,899'],
+         [{en:'4K Blessings video', te:'4K ఆశీస్సుల వీడియో'},'₹2,999']]},
+  {msg:'Hi, I want an AI Blessings video for LED screen.',
+   name:{en:'AI Blessings video', te:'AI ఆశీస్సుల వీడియో'},
+   sub:{en:'AI-created blessings video for your special occasion. LED screen-ready output is available.', te:'మీ ప్రత్యేక వేడుక కోసం AIతో రూపొందించే ఆశీస్సుల వీడియో. LED స్క్రీన్‌పై ప్రదర్శించడానికి అనుకూలంగా అందిస్తాం.'},
+   rows:[[{en:'Starting price · LED screen-ready', te:'ప్రారంభ ధర · LED స్క్రీన్ కోసం కూడా'},'₹1,499+']]},
+  {msg:'Hi, I want an invitation video for my function.',
    name:{en:'AI invitation video', te:'AI ఆహ్వాన వీడియో'},
-   sub:{en:'Wedding, birthday, housewarming, cradle ceremony, any function.', te:'పెళ్లి, పుట్టినరోజు, గృహప్రవేశం, ఉయ్యాల వేడుక, ఏ ఫంక్షన్ అయినా.'},
-   rows:[[{en:'Invitation video', te:'ఆహ్వాన వీడియో'},'₹599']]}
+   sub:{en:'Invitation videos for weddings, birthdays, housewarmings, cradle ceremonies and other functions.', te:'పెళ్లి, పుట్టినరోజు, గృహప్రవేశం, ఉయ్యాల వేడుక మరియు ఇతర ఫంక్షన్లకు ఆహ్వాన వీడియోలు.'},
+   rows:[[{en:'Any invitation video · Starting from', te:'ఏ ఫంక్షన్‌కైనా ఆహ్వాన వీడియో · ప్రారంభ ధర'},'₹499+']] }
 ];
 const ORDER = {en:'Order this', te:'ఇది ఆర్డర్ చేయండి'};
 const CATS = [['all',{en:'All',te:'అన్నీ'}],['Name reveal',{en:'Name reveal',te:'నేమ్ రివీల్'}],['AI Blessings',{en:'AI blessings',te:'AI ఆశీస్సులు'}],['Birthday Blessings',{en:'Birthday blessings',te:'పుట్టినరోజు ఆశీస్సులు'}],['Saree Function Blessings',{en:'Saree function blessings',te:'సారె ఫంక్షన్ ఆశీస్సులు'}],['Christian Blessings',{en:'Christian blessings',te:'క్రైస్తవ ఆశీస్సులు'}],['Invitation',{en:'Invitation',te:'ఆహ్వానం'}],['Other',{en:'Other',te:'ఇతర వీడియోలు'}]];

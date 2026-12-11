@@ -273,7 +273,7 @@ async function loadVideos() {
     render();
     const sharedId = new URLSearchParams(location.search).get('video');
     if (sharedId) {
-      const sharedCard = document.getElementById('video-' + CSS.escape(sharedId));
+      const sharedCard = document.getElementById('video-' + sharedId);
       if (sharedCard) sharedCard.scrollIntoView({behavior:'smooth',block:'center'});
     }
   } catch (e) {}

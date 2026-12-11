@@ -255,6 +255,19 @@ let completedBytes = 0;
 let batchError = null;
 let queueWaiters = [];
 const MAX_CONCURRENT_UPLOADS = 2;
+
+function uploadResumeKey(file){return 'vf-upload:'+encodeURIComponent([file.name,file.size,file.lastModified,file.type||''].join('|'));}
+function saveUploadResume(file,start){try{localStorage.setItem(uploadResumeKey(file),JSON.stringify(start));}catch(e){}}
+function getUploadResume(file){try{return JSON.parse(localStorage.getItem(uploadResumeKey(file))||'null');}catch(e){return null;}}
+function clearUploadResume(file){try{localStorage.removeItem(uploadResumeKey(file));}catch(e){}}
+async function waitForNetwork(file,partNumber,attempt){
+  $('upMsg').className='msg';
+  $('upMsg').textContent=!navigator.onLine?`Internet disconnected. ${file.name} · Part ${partNumber} is saved; waiting to resume...`:`Connection interrupted. Retrying ${file.name} · Part ${partNumber} (attempt ${attempt})...`;
+  if(!navigator.onLine) await new Promise(resolve=>{const done=()=>{window.removeEventListener('online',done);resolve();};window.addEventListener('online',done,{once:true});});
+  else await new Promise(resolve=>setTimeout(resolve,Math.min(10000,1500*attempt)));
+}
+window.addEventListener('online',()=>{if(uploadRunning){$('upMsg').className='msg';$('upMsg').textContent='Internet connected. Resuming video uploads...';}});
+
 function wakeQueueWorkers() { queueWaiters.splice(0).forEach(resolve => resolve()); }
 function fileTitle(file) { return file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); }
 function renderQueue() {
@@ -343,34 +356,40 @@ function poster(file) {
 }
 
 async function uploadOne(item) {
-  const file = item.file;
-  let start;
-  try {
-    start = await call('POST', '/api/admin/upload/start', { filename: file.name, size: file.size, contentType: file.type || '' }, 'application/json');
-    const parts = [];
-    const totalParts = Math.ceil(file.size / PART);
-    let uploadedBytes = 0;
-    for (let n = 1; n <= totalParts; n++) {
-      const chunk = file.slice((n - 1) * PART, Math.min(n * PART, file.size));
-      const partPath = `/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`;
-      let tries = 0;
-      for (;;) {
-        try {
-          const result = await uploadPartWithProgress(partPath, chunk, loaded => {
-            item.uploadedBytes = Math.min(file.size, uploadedBytes + loaded);
-            item.progress = Math.min(99, Math.floor(item.uploadedBytes / file.size * 100));
-            updateBatchProgress(item);
-          });
-          parts.push(result);
-          uploadedBytes += chunk.size;
-          item.uploadedBytes = uploadedBytes;
-          item.progress = Math.min(99, Math.floor(uploadedBytes / file.size * 100));
-          updateBatchProgress(item);
-          break;
-        } catch (err) {
-          if (++tries >= 3) throw err;
-          $('upMsg').textContent = `Network slow. Retrying ${file.name}, part ${n}...`;
-          await new Promise(resolve => setTimeout(resolve, 2000));
+  const file=item.file;
+  let start=getUploadResume(file),serverState=null;
+  try{
+    if(start){
+      try{serverState=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);}
+      catch(resumeError){clearUploadResume(file);start=null;}
+    }
+    if(!start){start=await call('POST','/api/admin/upload/start',{filename:file.name,size:file.size,contentType:file.type||''},'application/json');saveUploadResume(file,start);serverState={parts:[]};}
+    const parts=(serverState&&serverState.parts||[]).slice().sort((x,y)=>x.partNumber-y.partNumber);
+    const completedParts=new Map(parts.map(part=>[Number(part.partNumber),part]));
+    const totalParts=Math.ceil(file.size/PART);
+    let uploadedBytes=0;
+    for(let n=1;n<=totalParts;n++){
+      const chunk=file.slice((n-1)*PART,Math.min(n*PART,file.size));
+      if(completedParts.has(n)){uploadedBytes+=chunk.size;item.uploadedBytes=uploadedBytes;item.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateBatchProgress(item);continue;}
+      const partPath=`/api/admin/upload/part?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`;
+      let tries=0;
+      for(;;){
+        try{
+          const result=await uploadPartWithProgress(partPath,chunk,loaded=>{item.uploadedBytes=Math.min(file.size,uploadedBytes+loaded);item.progress=Math.min(99,Math.floor(item.uploadedBytes/file.size*100));updateBatchProgress(item);});
+          completedParts.set(n,result);parts.push(result);uploadedBytes+=chunk.size;item.uploadedBytes=uploadedBytes;item.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateBatchProgress(item);break;
+        }catch(err){
+          tries++;
+          if(err instanceof TypeError||/network|fetch|connection|offline/i.test(err.message||'')||!navigator.onLine){
+            await waitForNetwork(file,n,tries);
+            try{
+              const latest=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);
+              const confirmed=(latest.parts||[]).find(part=>Number(part.partNumber)===n);
+              if(confirmed){completedParts.set(n,confirmed);uploadedBytes+=chunk.size;item.uploadedBytes=uploadedBytes;item.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateBatchProgress(item);break;}
+            }catch(statusError){}
+            continue;
+          }
+          if(tries>=5)throw err;
+          await new Promise(resolve=>setTimeout(resolve,1500*tries));
         }
       }
     }
@@ -387,6 +406,7 @@ async function uploadOne(item) {
       id: start.id, key: start.key, filename: start.filename, contentType: start.contentType,
       uploadId: start.uploadId, parts, meta
     }, 'application/json');
+    clearUploadResume(file);
     item.progress = 100;
     item.uploadedBytes = file.size;
     updateBatchProgress(item);
@@ -404,7 +424,7 @@ async function uploadOne(item) {
     renderList();
     return file.size;
   } catch (err) {
-    if (start) call('POST', '/api/admin/upload/abort', { id: start.id, key: start.key, uploadId: start.uploadId }, 'application/json').catch(() => {});
+    // Preserve the multipart session so the same file can resume later.
     throw err;
   }
 }

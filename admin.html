@@ -360,8 +360,13 @@ async function uploadOne(item) {
   let start=getUploadResume(file),serverState=null;
   try{
     if(start){
-      try{serverState=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);}
-      catch(resumeError){clearUploadResume(file);start=null;}
+      for(;;){
+        try{serverState=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);break;}
+        catch(resumeError){
+          if(/Upload session not found/i.test(resumeError.message||'')){clearUploadResume(file);start=null;break;}
+          await waitForNetwork(file,0,1);
+        }
+      }
     }
     if(!start){start=await call('POST','/api/admin/upload/start',{filename:file.name,size:file.size,contentType:file.type||''},'application/json');saveUploadResume(file,start);serverState={parts:[]};}
     const parts=(serverState&&serverState.parts||[]).slice().sort((x,y)=>x.partNumber-y.partNumber);

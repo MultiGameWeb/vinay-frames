@@ -106,8 +106,10 @@ h2{font-size:clamp(28px,4vw,40px)}
 .vid{background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .vbox{position:relative;background:#000;aspect-ratio:16/9;-webkit-user-select:none;user-select:none}
 .vbox video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#000;touch-action:manipulation}
-.wm{position:absolute;z-index:2;pointer-events:none;color:#fff;opacity:.35;font:700 clamp(12px,1.6vw,16px) Sora,sans-serif;white-space:nowrap;animation:wm 18s linear infinite;text-shadow:0 1px 2px #000}
-@keyframes wm{0%{top:10%;left:8%}25%{top:58%;left:62%}50%{top:22%;left:55%}75%{top:66%;left:10%}100%{top:10%;left:8%}}
+.wm{position:absolute;z-index:3;pointer-events:none;color:#fff;opacity:.58;font:700 clamp(13px,1.8vw,18px) Sora,sans-serif;white-space:nowrap;animation:wm 12s linear infinite;text-shadow:0 2px 5px #000,0 0 2px #000;background:#0005;padding:5px 10px;border:1px solid #ffffff55;border-radius:6px;user-select:none;-webkit-user-select:none}
+.vbox::after{content:"VINAY FRAMES  •  PREVIEW";position:absolute;z-index:2;inset:0;display:grid;place-items:center;pointer-events:none;user-select:none;-webkit-user-select:none;color:#fff;font:700 clamp(15px,2.2vw,24px) Sora,sans-serif;letter-spacing:.08em;text-align:center;text-shadow:0 2px 6px #000,0 0 3px #000;opacity:.16;transform:rotate(-18deg)}
+.reel::after{content:"VINAY FRAMES  •  PREVIEW";position:absolute;z-index:2;inset:0;display:grid;place-items:center;pointer-events:none;user-select:none;-webkit-user-select:none;color:#fff;font:700 clamp(15px,2.2vw,24px) Sora,sans-serif;letter-spacing:.08em;text-align:center;text-shadow:0 2px 6px #000;opacity:.22;transform:rotate(-18deg)}
+@keyframes wm{0%{top:8%;left:6%}25%{top:58%;left:60%}50%{top:20%;left:50%}75%{top:66%;left:8%}100%{top:8%;left:6%}}
 .vid>div:last-child{padding:16px 18px 18px}
 .vid h3{font-size:19px}
 .vid p{margin:6px 0 0;color:var(--soft);font-size:15px}

@@ -68,7 +68,17 @@ export default {
           const key = `videos/${id}.${extension}`;
           const contentType = normalizedVideoContentType(b.contentType, filename);
           const up = await env.BUCKET.createMultipartUpload(key, { httpMetadata: { contentType } });
+          const session = { id, key, filename, size: Number(b.size) || 0, contentType, uploadId: up.uploadId, parts: [] };
+          await env.BUCKET.put(uploadStateKey(id), JSON.stringify(session), { httpMetadata: { contentType: 'application/json' } });
           return json({ id, key, filename, contentType, uploadId: up.uploadId }, 200, cors);
+        }
+        if (req.method === 'GET' && path === '/api/admin/upload/status') {
+          const id = safeId(url.searchParams.get('id'));
+          const key = safeVideoKey(id, url.searchParams.get('key'));
+          const uploadId = url.searchParams.get('uploadId') || '';
+          const session = await readUploadState(env, id);
+          if (!session || session.key !== key || session.uploadId !== uploadId) return json({ error: 'Upload session not found' }, 404, cors);
+          return json({ parts: session.parts || [], filename: session.filename, size: session.size }, 200, cors);
         }
         if (req.method === 'PUT' && path === '/api/admin/upload/part') {
           const id = safeId(url.searchParams.get('id'));
@@ -79,6 +89,14 @@ export default {
           if (!uploadId) return json({ error: 'Missing upload ID' }, 400, cors);
           const up = env.BUCKET.resumeMultipartUpload(key, uploadId);
           const part = await up.uploadPart(n, req.body);
+          const session = await readUploadState(env, id);
+          if (session && session.uploadId === uploadId && session.key === key) {
+            const saved = (session.parts || []).filter(item => item.partNumber !== part.partNumber);
+            saved.push({ partNumber: part.partNumber, etag: part.etag });
+            saved.sort((a, b) => a.partNumber - b.partNumber);
+            session.parts = saved;
+            await env.BUCKET.put(uploadStateKey(id), JSON.stringify(session), { httpMetadata: { contentType: 'application/json' } });
+          }
           return json({ partNumber: part.partNumber, etag: part.etag }, 200, cors);
         }
         if (req.method === 'POST' && path === '/api/admin/upload/complete') {
@@ -89,6 +107,7 @@ export default {
           const contentType = normalizedVideoContentType(b.contentType, filename);
           const up = env.BUCKET.resumeMultipartUpload(key, b.uploadId);
           const obj = await up.complete(b.parts);
+          await env.BUCKET.delete(uploadStateKey(id));
           const list = await readList(env);
           const meta = clean(b.meta || {});
           list.unshift({ id, objectKey: key, filename, contentType, size: obj.size, created: new Date().toISOString(), hidden: false, poster: false, views: 0,
@@ -102,6 +121,7 @@ export default {
           const id = safeId(b.id);
           const key = safeVideoKey(id, b.key || `videos/${id}.mp4`);
           await env.BUCKET.resumeMultipartUpload(key, b.uploadId).abort();
+          await env.BUCKET.delete(uploadStateKey(id));
           return json({ ok: true }, 200, cors);
         }
         if (req.method === 'PUT' && (m = path.match(/^\/api\/admin\/poster\/([\w-]+)$/))) {
@@ -145,6 +165,11 @@ export default {
 };
 
 // ---------- helpers ----------
+function uploadStateKey(id) { return `uploads/${id}.json`; }
+async function readUploadState(env, id) {
+  const obj = await env.BUCKET.get(uploadStateKey(id));
+  return obj ? await obj.json() : null;
+}
 async function readList(env) {
   const obj = await env.BUCKET.get(LIST_KEY);
   return obj ? await obj.json() : [];

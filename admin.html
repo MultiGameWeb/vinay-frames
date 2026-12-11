@@ -74,7 +74,7 @@ textarea{min-height:64px;resize:vertical}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .badge{position:absolute;top:6px;left:6px;background:#000c;color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px}
 .item h3{margin:0;font:600 17px Sora,Inter,sans-serif}
-.meta{color:var(--soft);font-size:14px;margin:2px 0 10px}
+.meta{color:var(--soft);font-size:14px;margin:2px 0 10px}.uploaded-at{color:var(--soft);font-size:13px;margin:-5px 0 10px}.uploaded-at b{color:var(--ink);font-weight:600}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts .btn{min-height:40px;padding:0 12px;font-size:14px}
 .edit{grid-column:1/-1;display:none;border-top:1px solid var(--line);padding-top:6px}
@@ -186,6 +186,12 @@ function show() { $('login').style.display = 'none'; $('app').classList.add('on'
 // ---------- list ----------
 async function load() { videos = await call('GET', '/api/admin/videos'); renderList(); }
 function size(b) { return b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : Math.round(b / 1e6) + ' MB'; }
+function uploadedAt(value) {
+  if (!value) return 'Date not recorded';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date not recorded';
+  return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(date) + ' IST';
+}
 function renderList() {
   const shown = videos.filter(v => !v.hidden).length;
   $('count').textContent = `${videos.length} total · ${shown} on website`;
@@ -196,6 +202,7 @@ function renderList() {
       <div>
         <h3>${esc(v.title_en)}</h3>
         <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${esc((v.filename || 'video.mp4').split('.').pop().toUpperCase())} · ${Number(v.views || 0).toLocaleString()} views${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
+        <div class="uploaded-at"><b>Uploaded:</b> ${esc(uploadedAt(v.created))}</div>
         <div class="acts">
           <button class="btn" data-a="hide">${v.hidden ? 'Show on website' : 'Hide'}</button>
           <button class="btn" data-a="up" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>

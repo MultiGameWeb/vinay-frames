@@ -113,6 +113,10 @@ h2{font-size:clamp(28px,4vw,40px)}
 .vid>div:last-child{padding:16px 18px 18px}
 .vid h3{font-size:19px}
 .vid p{margin:6px 0 0;color:var(--soft);font-size:15px}
+.share-row{padding:0 18px 16px!important}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 14px Inter,"Noto Sans Telugu",sans-serif;cursor:pointer}
+.share-btn:hover{border-color:var(--or)}
+.share-btn:disabled{opacity:.65;cursor:wait}
 .pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--bl) 14%,transparent);color:var(--bl);margin-bottom:8px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px}
 .chips button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,"Noto Sans Telugu",sans-serif;cursor:pointer}
@@ -267,6 +271,11 @@ async function loadVideos() {
       text: {en: v.desc_en || '', te: v.desc_te || v.desc_en || ''}
     }));
     render();
+    const sharedId = new URLSearchParams(location.search).get('video');
+    if (sharedId) {
+      const sharedCard = document.getElementById('video-' + CSS.escape(sharedId));
+      if (sharedCard) sharedCard.scrollIntoView({behavior:'smooth',block:'center'});
+    }
   } catch (e) {}
 }
 
@@ -276,12 +285,13 @@ function render() {
   document.getElementById('chips').innerHTML = chips.length > 1 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
   const shown = videos.filter(v => cat === 'all' || v.cat === cat);
   document.getElementById('gallery').innerHTML = shown.length ? shown.map(v => `
-    <article class="vid" data-video-id="${esc(v.id || '')}">
+    <article class="vid" id="${v.id ? 'video-' + esc(v.id) : ''}" data-video-id="${esc(v.id || '')}">
       <div class="vbox">
         <video src="${esc(v.src)}" poster="${esc(v.poster)}" controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture preload="none" playsinline></video>
         <span class="wm" aria-hidden="true">Vinay Frames</span>
       </div>
       <div><span class="pill">${esc(T(v.kind))}</span><h3>${esc(T(v.title))}</h3><p>${esc(T(v.text))}</p></div>
+      <div class="share-row"><button class="share-btn" type="button" data-share-video="${esc(v.id || '')}" data-share-title="${esc(T(v.title))}">↗ <span data-te="వీడియో షేర్ చేయండి">Share video</span></button></div>
     </article>`).join('') : `<p class="empty">${lang === 'te' ? 'ఈ విభాగంలో వీడియోలు త్వరలో.' : 'Videos in this section coming soon.'}</p>`;
   document.getElementById('services').innerHTML = services.map(s => `
     <div class="box${s.hot ? ' hot' : ''}">
@@ -304,6 +314,30 @@ document.getElementById('lang-te').addEventListener('click', () => setLang('te')
 document.getElementById('chips').addEventListener('click', e => {
   const b = e.target.closest('button[data-cat]'); if (!b) return;
   cat = b.dataset.cat; render();
+});
+document.getElementById('gallery').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-share-video]');
+  if (!b) return;
+  const id = b.dataset.shareVideo;
+  const title = b.dataset.shareTitle || 'Vinay Frames video';
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.searchParams.set('video', id);
+  url.hash = 'work';
+  const shareData = {title: title + ' | Vinay Frames', text: 'Watch this video on Vinay Frames:', url: url.href};
+  if (navigator.share) {
+    try { await navigator.share(shareData); } catch (err) { if (err.name !== 'AbortError') console.error('Share failed', err); }
+  } else {
+    try {
+      await navigator.clipboard.writeText(url.href);
+      const label = b.querySelector('span');
+      const old = label ? label.textContent : 'Share video';
+      if (label) label.textContent = lang === 'te' ? 'లింక్ కాపీ అయింది!' : 'Link copied!';
+      setTimeout(() => { if (label) label.textContent = old; }, 2200);
+    } catch (err) {
+      window.open('https://wa.me/?text=' + encodeURIComponent(shareData.text + ' ' + url.href), '_blank', 'noopener');
+    }
+  }
 });
 render();
 loadVideos();

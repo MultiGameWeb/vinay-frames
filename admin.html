@@ -78,7 +78,12 @@ textarea{min-height:64px;resize:vertical}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts .btn{min-height:40px;padding:0 12px;font-size:14px}
 .edit{grid-column:1/-1;display:none;border-top:1px solid var(--line);padding-top:6px}
-.edit.on{display:block}
+ .edit.on{display:block}
+.poster-editor{margin:14px 0;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--card)}
+.poster-editor input{margin-top:6px}
+.poster-preview{margin-top:10px;max-width:240px}
+.poster-preview img{display:block;width:100%;max-height:150px;object-fit:contain;border-radius:8px;background:#000}
+.poster-editor .btn{margin-top:10px}
 .confirm{grid-column:1/-1;display:none;background:color-mix(in srgb,var(--rd) 10%,transparent);border-radius:10px;padding:12px;font-size:15px}
 .confirm.on{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .emptyl{color:var(--soft);padding:30px;border:1px dashed var(--line);border-radius:14px;text-align:center}
@@ -193,6 +198,7 @@ function uploadedAt(value) {
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(date) + ' IST';
 }
 function renderList() {
+  $('list').querySelectorAll('img[data-object-url]').forEach(img => { try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (e) {} });
   const shown = videos.filter(v => !v.hidden).length;
   $('count').textContent = `${videos.length} total · ${shown} on website`;
   if (!videos.length) { $('list').innerHTML = '<div class="emptyl">No videos yet. Upload your first one.</div>'; return; }
@@ -216,12 +222,32 @@ function renderList() {
         <div class="two"><div><label>Title (English)</label><input name="title_en" value="${esc(v.title_en)}"></div><div><label>Title (తెలుగు)</label><input name="title_te" value="${esc(v.title_te)}"></div></div>
         <label>Short line (English)</label><textarea name="desc_en">${esc(v.desc_en)}</textarea>
         <label>Short line (తెలుగు)</label><textarea name="desc_te">${esc(v.desc_te)}</textarea>
+        <div class="poster-editor">
+          <label>Custom thumbnail image</label>
+          <input type="file" accept="image/jpeg,image/png,image/webp" data-poster-file aria-label="Choose a custom thumbnail image">
+          <div class="poster-preview"><img data-poster-preview alt="Selected thumbnail preview" hidden></div>
+          <div class="msg">Choose a JPG, PNG or WebP image (up to 10 MB). It will be optimized before upload.</div>
+          <button class="btn" type="button" data-a="poster">Upload thumbnail</button>
+        </div>
         <div class="acts" style="margin-top:12px"><button class="btn or" type="submit">Save</button><button class="btn" type="button" data-a="cancel">Cancel</button></div>
       </form>
       <div class="confirm"><span>Delete <b>${esc(v.title_en)}</b> forever?</span><button class="btn rd" data-a="del-yes">Yes, delete</button><button class="btn" data-a="del-no">Keep</button></div>
     </article>`).join('');
 }
 
+$('list').addEventListener('change', e => {
+  const input = e.target.closest('input[data-poster-file]');
+  if (!input) return;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const img = input.closest('.edit').querySelector('[data-poster-preview]');
+  if (!img) return;
+  if (img.dataset.objectUrl) URL.revokeObjectURL(img.dataset.objectUrl);
+  const objectUrl = URL.createObjectURL(file);
+  img.src = objectUrl;
+  img.dataset.objectUrl = objectUrl;
+  img.hidden = false;
+});
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const card = b.closest('.item'); const id = card.dataset.id;
@@ -235,6 +261,38 @@ $('list').addEventListener('click', async e => {
         await call('POST', '/api/admin/reorder', { ids: videos.map(x => x.id) }, 'application/json'); break;
       }
       case 'edit': card.querySelector('.edit').classList.add('on'); break;
+      case 'poster': {
+        const input = card.querySelector('input[data-poster-file]');
+        const file = input && input.files && input.files[0];
+        if (!file) { alertMsg('Choose a thumbnail image first.'); break; }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(String(file.type).toLowerCase())) { alertMsg('Please choose a JPG, PNG or WebP image.'); break; }
+        if (file.size > 10 * 1024 * 1024) { alertMsg('Thumbnail must be 10 MB or smaller.'); break; }
+        b.disabled = true;
+        b.textContent = 'Uploading...';
+        try {
+          const bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('Could not prepare this image.');
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          if (bitmap.close) bitmap.close();
+          const image = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not convert this image.')), 'image/jpeg', 0.88));
+          await call('PUT', '/api/admin/poster/' + id, image, 'image/jpeg');
+          v.poster = true;
+          v.posterV = Date.now();
+          $('upMsg').className = 'msg';
+          $('upMsg').textContent = 'Thumbnail updated for ' + (v.title_en || 'this video') + '.';
+          renderList();
+        } catch (err) {
+          b.disabled = false;
+          b.textContent = 'Upload thumbnail';
+          alertMsg(err.message || 'Thumbnail upload failed.');
+        }
+        break;
+      }
       case 'cancel': card.querySelector('.edit').classList.remove('on'); break;
       case 'del': card.querySelector('.confirm').classList.add('on'); break;
       case 'del-no': card.querySelector('.confirm').classList.remove('on'); break;

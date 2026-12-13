@@ -22,6 +22,20 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
+      // Short-lived, signed preview URLs let the Admin frame picker use normal
+      // byte-range streaming without exposing the admin password in a video tag.
+      const previewMatch = path.match(/^\/api\/preview\/([\w-]+)$/);
+      if (req.method === 'GET' && previewMatch) {
+        if (!refererOk(req, env)) return text('Watch on Vinay Frames website only', 403, cors);
+        const id = safeId(previewMatch[1]);
+        const expires = Number(url.searchParams.get('expires'));
+        const signature = url.searchParams.get('sig') || '';
+        if (!await validPreviewSignature(id, expires, signature, env)) return text('Preview link expired', 403, cors);
+        const video = (await readList(env)).find(item => item.id === id);
+        if (!video) return text('Not found', 404, cors);
+        return streamObject(req, env, video.objectKey || `videos/${video.id}.mp4`, video.contentType || 'video/mp4', cors);
+      }
+
       // ---------- public ----------
       if (req.method === 'GET' && path === '/api/videos') {
         const list = (await readList(env)).filter(v => !v.hidden).map(publicView);
@@ -60,6 +74,15 @@ export default {
         if (req.method === 'GET' && path === '/api/admin/videos') {
           return json(await readList(env), 200, cors, 'no-store');
         }
+        if (req.method === 'POST' && (m = path.match(/^\/api\/admin\/preview\/([\w-]+)$/))) {
+          const id = safeId(m[1]);
+          const video = (await readList(env)).find(item => item.id === id);
+          if (!video) return json({ error: 'Not found' }, 404, cors);
+          const expires = Date.now() + 15 * 60 * 1000;
+          const sig = await createPreviewSignature(id, expires, env);
+          const previewUrl = `${url.origin}/api/preview/${id}?expires=${expires}&sig=${sig}`;
+          return json({ url: previewUrl, expires }, 200, cors, 'no-store');
+        }
         if (req.method === 'POST' && path === '/api/admin/upload/start') {
           const b = await req.json();
           const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -78,7 +101,11 @@ export default {
           const uploadId = url.searchParams.get('uploadId') || '';
           const session = await readUploadState(env, id);
           if (!session || session.key !== key || session.uploadId !== uploadId) return json({ error: 'Upload session not found' }, 404, cors);
-          return json({ parts: session.parts || [], filename: session.filename, size: session.size }, 200, cors);
+          if (session.status === 'complete') {
+            const completed = (await readList(env)).find(item => item.id === id);
+            if (completed) return json({ status: 'complete', video: completed, parts: [] }, 200, cors);
+          }
+          return json({ status: 'uploading', parts: session.parts || [], filename: session.filename, size: session.size }, 200, cors);
         }
         if (req.method === 'PUT' && path === '/api/admin/upload/part') {
           const id = safeId(url.searchParams.get('id'));
@@ -105,15 +132,24 @@ export default {
           const key = safeVideoKey(id, b.key);
           const filename = safeFilename(b.filename);
           const contentType = normalizedVideoContentType(b.contentType, filename);
+          const existingState = await readUploadState(env, id);
+          if (existingState && existingState.status === 'complete' && existingState.uploadId === b.uploadId && existingState.key === key) {
+            const existingVideo = (await readList(env)).find(item => item.id === id);
+            if (existingVideo) return json(existingVideo, 200, cors);
+          }
           const up = env.BUCKET.resumeMultipartUpload(key, b.uploadId);
           const obj = await up.complete(b.parts);
-          await env.BUCKET.delete(uploadStateKey(id));
           const list = await readList(env);
           const meta = clean(b.meta || {});
           list.unshift({ id, objectKey: key, filename, contentType, size: obj.size, created: new Date().toISOString(), hidden: false, poster: false, views: 0,
             title_en: meta.title_en || 'New video', title_te: meta.title_te || '', desc_en: meta.desc_en || '', desc_te: meta.desc_te || '',
             category: meta.category || 'Name reveal' });
           await writeList(env, list);
+          // Keep a tiny completion marker so a browser refresh immediately after
+          // upload completion cannot accidentally start the same video again.
+          await env.BUCKET.put(uploadStateKey(id), JSON.stringify({
+            status: 'complete', id, key, uploadId: b.uploadId, filename, videoId: id
+          }), { httpMetadata: { contentType: 'application/json' } });
           return json(list[0], 200, cors);
         }
         if (req.method === 'POST' && path === '/api/admin/upload/abort') {
@@ -152,7 +188,7 @@ export default {
           const list = await readList(env);
           const video = list.find(v => v.id === m[1]);
           const objectKey = video ? (video.objectKey || `videos/${m[1]}.mp4`) : `videos/${m[1]}.mp4`;
-          await env.BUCKET.delete([objectKey, `posters/${m[1]}.jpg`]);
+          await env.BUCKET.delete([objectKey, `posters/${m[1]}.jpg`, uploadStateKey(m[1])]);
           await writeList(env, list.filter(v => v.id !== m[1]));
           return json({ ok: true }, 200, cors);
         }
@@ -226,6 +262,26 @@ function isAdmin(req, env, url) {
   if (!want || given.length !== want.length) return false;
   let diff = 0;
   for (let i = 0; i < want.length; i++) diff |= given.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
+}
+async function createPreviewSignature(id, expires, env) {
+  const secret = env.ADMIN_PASSWORD || '';
+  if (!secret) throw new Error('Admin password is not configured');
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const bytes = new Uint8Array(await crypto.subtle.sign(
+    'HMAC', key, new TextEncoder().encode(id + '.' + expires)
+  ));
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+async function validPreviewSignature(id, expires, signature, env) {
+  if (!Number.isSafeInteger(expires) || expires < Date.now() || expires > Date.now() + 16 * 60 * 1000) return false;
+  if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = await createPreviewSignature(id, expires, env);
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
   return diff === 0;
 }
 function allowedOrigins(env) {

@@ -610,7 +610,7 @@ function renderQueue() {
   const hasFiles = activeUploads.length > 0 || selectedFiles.length > 0;
   $('drop').classList.toggle('has', hasFiles);
   if (uploadRunning) {
-    const waitingBytes = selectedFiles.reduce((sum, item) => sum + item.file.size, 0);
+    const waitingBytes = selectedFiles.reduce((sum, item) => sum + queueFileSize(item), 0);
     $('dropTxt').textContent = `Add more videos anytime · ${activeUploads.length} uploading · ${selectedFiles.length} waiting · ${size(waitingBytes)} queued`;
   } else {
     $('dropTxt').textContent = selectedFiles.length

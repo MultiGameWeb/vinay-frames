@@ -97,6 +97,7 @@ textarea{min-height:64px;resize:vertical}
 .queue-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .queue-file{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
 .queue-active{padding:10px;border:1px solid var(--or);border-radius:10px;background:color-mix(in srgb,var(--or) 8%,var(--bg));font-size:13px}.queue-active b{display:block;color:var(--or);margin-bottom:3px}
+.queue-stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums}
 .queue-mini-bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:7px}.queue-mini-fill{display:block;height:100%;background:var(--or);transition:width .15s}
 .queue-item input{font-size:14px;padding:8px}
 .queue-item .btn{min-height:36px;padding:0 10px;font-size:13px}
@@ -513,6 +514,9 @@ let activeUploads = [];
 let uploadRunning = false;
 let completedFiles = 0;
 let completedBytes = 0;
+let batchTransferredBytes = 0;
+let batchSpeedSamples = [];
+let batchSpeedBps = 0;
 let batchError = null;
 let queueWaiters = [];
 const MAX_CONCURRENT_UPLOADS = 2;
@@ -729,6 +733,7 @@ function renderQueue() {
     <div class="queue-active" data-active-id="${esc(item.queueId)}">
       <b>Uploading · ${item.progress || 0}%</b>
       <div class="queue-file">${esc(queueFileName(item))} · ${size(queueFileSize(item))}</div>
+      <div class="queue-stats"><span data-speed>Speed: ${formatRate(item.speedBps || 0)}</span><span data-eta>ETA: ${formatDuration(item.speedBps > 0 ? (queueFileSize(item) - (item.uploadedBytes || 0)) / item.speedBps : NaN)}</span></div>
       <div class="queue-mini-bar"><i class="queue-mini-fill" style="width:${item.progress || 0}%"></i></div>
     </div>`).join('');
   const pendingHtml = selectedFiles.map((item, i) => `
@@ -749,13 +754,42 @@ function renderQueue() {
       : 'Choose one or more videos (MP4, MOV, WebM, AVI, MKV and more)';
   }
 }
+function formatRate(bytesPerSecond) {
+  if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return 'Calculating...';
+  if (bytesPerSecond < 1024 * 1024) return (bytesPerSecond / 1024).toFixed(0) + ' KB/s';
+  return (bytesPerSecond / (1024 * 1024)).toFixed(2) + ' MB/s';
+}
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return 'Calculating...';
+  if (seconds < 1) return 'Almost done';
+  const total = Math.ceil(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hours) return hours + 'h ' + minutes + 'm';
+  if (minutes) return minutes + 'm ' + secs + 's';
+  return secs + 's';
+}
+function measureSpeed(samples, transferredBytes) {
+  const now = performance.now();
+  samples.push({ time: now, bytes: transferredBytes });
+  while (samples.length > 2 && now - samples[0].time > 6000) samples.shift();
+  if (samples.length < 2) return 0;
+  const first = samples[0], last = samples[samples.length - 1];
+  const elapsed = (last.time - first.time) / 1000;
+  return elapsed >= 0.4 ? Math.max(0, (last.bytes - first.bytes) / elapsed) : 0;
+}
 function updateBatchProgress(item) {
   const row = Array.from($('queue').querySelectorAll('.queue-active')).find(el => el.dataset.activeId === item.queueId);
   if (row) {
     const label = row.querySelector('b');
     const mini = row.querySelector('.queue-mini-fill');
+    const speed = row.querySelector('[data-speed]');
+    const eta = row.querySelector('[data-eta]');
     if (label) label.textContent = `Uploading · ${item.progress || 0}%`;
     if (mini) mini.style.width = (item.progress || 0) + '%';
+    if (speed) speed.textContent = 'Speed: ' + formatRate(item.speedBps || 0);
+    if (eta) eta.textContent = 'ETA: ' + formatDuration(item.speedBps > 0 ? (queueFileSize(item) - (item.uploadedBytes || 0)) / item.speedBps : NaN);
   }
   const activeBytes = activeUploads.reduce((sum, current) => sum + (current.uploadedBytes || 0), 0);
   const activeSize = activeUploads.reduce((sum, current) => sum + current.file.size, 0);
@@ -763,9 +797,11 @@ function updateBatchProgress(item) {
   const totalSize = completedBytes + activeSize + pendingSize;
   const totalSent = completedBytes + activeBytes;
   const percent = totalSize ? Math.min(99, Math.floor(totalSent / totalSize * 100)) : 0;
+  const remainingBytes = Math.max(0, totalSize - totalSent);
+  const batchEta = batchSpeedBps > 0 ? remainingBytes / batchSpeedBps : NaN;
   $('bar').firstElementChild.style.width = percent + '%';
   $('upMsg').className = 'msg';
-  $('upMsg').textContent = `${activeUploads.length} uploading · ${selectedFiles.length} waiting · ${item.file.name}: ${item.progress || 0}% · Batch ${percent}%`;
+  $('upMsg').textContent = `${activeUploads.length} uploading · ${selectedFiles.length} waiting · ${queueFileName(item)}: ${item.progress || 0}% · This video ${formatRate(item.speedBps || 0)} · Total ${formatRate(batchSpeedBps)} · ETA ${formatDuration(batchEta)} · Batch ${percent}%`;
 }
 $('file').addEventListener('change', async () => {
   const incoming = Array.from($('file').files || []);
@@ -867,6 +903,10 @@ async function uploadOne(item) {
     const completedParts=new Map(parts.map(part=>[Number(part.partNumber),part]));
     const totalParts=Math.ceil(file.size/PART);
     let uploadedBytes=0;
+    item.speedSamples = [];
+    item.speedBps = 0;
+    item.transferredBytes = 0;
+    item.lastChunkLoaded = 0;
     for(let n=1;n<=totalParts;n++){
       const chunk=file.slice((n-1)*PART,Math.min(n*PART,file.size));
       if(completedParts.has(n)){uploadedBytes+=chunk.size;item.uploadedBytes=uploadedBytes;item.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateBatchProgress(item);continue;}
@@ -874,7 +914,18 @@ async function uploadOne(item) {
       let tries=0;
       for(;;){
         try{
-          const result=await uploadPartWithProgress(partPath,chunk,loaded=>{item.uploadedBytes=Math.min(file.size,uploadedBytes+loaded);item.progress=Math.min(99,Math.floor(item.uploadedBytes/file.size*100));updateBatchProgress(item);});
+          item.lastChunkLoaded = 0;
+          const result=await uploadPartWithProgress(partPath,chunk,loaded=>{
+            const delta = Math.max(0, loaded - item.lastChunkLoaded);
+            item.lastChunkLoaded = loaded;
+            item.transferredBytes += delta;
+            batchTransferredBytes += delta;
+            item.uploadedBytes = Math.min(file.size, uploadedBytes + loaded);
+            item.progress = Math.min(99, Math.floor(item.uploadedBytes / file.size * 100));
+            item.speedBps = measureSpeed(item.speedSamples, item.transferredBytes);
+            batchSpeedBps = measureSpeed(batchSpeedSamples, batchTransferredBytes);
+            updateBatchProgress(item);
+          });
           completedParts.set(n,result);parts.push(result);uploadedBytes+=chunk.size;item.uploadedBytes=uploadedBytes;item.progress=Math.min(99,Math.floor(uploadedBytes/file.size*100));updateBatchProgress(item);break;
         }catch(err){
           tries++;
@@ -937,6 +988,9 @@ $('upForm').addEventListener('submit', async e => {
   uploadRunning = true;
   completedFiles = 0;
   completedBytes = 0;
+  batchTransferredBytes = 0;
+  batchSpeedSamples = [];
+  batchSpeedBps = 0;
   batchError = null;
   activeUploads = [];
   btn.disabled = true;

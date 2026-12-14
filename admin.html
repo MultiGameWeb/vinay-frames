@@ -155,7 +155,13 @@ async function call(method, path, body, type) {
   if (type) headers['Content-Type'] = type;
   const r = await fetch(API + path, { method, headers, body: body && type === 'application/json' ? JSON.stringify(body) : body });
   const data = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : await r.text();
-  if (!r.ok) throw new Error((data && data.error) || data || ('Error ' + r.status));
+  if (!r.ok) {
+    const message = (data && data.error) || data || ('HTTP ' + r.status);
+    const error = new Error(String(message));
+    error.status = r.status;
+    error.path = path;
+    throw error;
+  }
   return data;
 }
 // Upload a single R2 multipart chunk and report real byte-level browser progress.
@@ -705,9 +711,12 @@ $('restoreFiles').addEventListener('click', async () => {
   } catch (err) { alertMsg('Could not restore saved files: ' + err.message); }
   finally { button.disabled = false; }
 });
-async function waitForNetwork(file,partNumber,attempt){
+async function waitForNetwork(file,partNumber,attempt,reason){
   $('upMsg').className='msg';
-  $('upMsg').textContent=!navigator.onLine?`Internet disconnected. ${file.name} · Part ${partNumber} is saved; waiting to resume...`:`Connection interrupted. Retrying ${file.name} · Part ${partNumber} (attempt ${attempt})...`;
+  const detail = reason ? ' · ' + String(reason).slice(0,140) : '';
+  $('upMsg').textContent = !navigator.onLine
+    ? `Laptop reports no network. Waiting to resume ${file.name} · Part ${partNumber}...${detail}`
+    : `Laptop internet is online; waiting for Vinay Frames upload server. ${file.name} · Part ${partNumber} · Retry ${attempt}...${detail}`;
   if(!navigator.onLine) await new Promise(resolve=>{const done=()=>{window.removeEventListener('online',done);resolve();};window.addEventListener('online',done,{once:true});});
   else await new Promise(resolve=>setTimeout(resolve,Math.min(10000,1500*attempt)));
 }
@@ -815,13 +824,36 @@ async function uploadOne(item) {
   let start=getUploadResume(file),serverState=null;
   try{
     if(start){
-      for(;;){
-        try{serverState=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);break;}
-        catch(resumeError){
-          if(/Upload session not found/i.test(resumeError.message||'')){clearUploadResume(file);start=null;break;}
-          await waitForNetwork(file,0,1);
+      let recovered = false;
+      for(let attempt=1;attempt<=5;attempt++){
+        try{
+          serverState=await call('GET',`/api/admin/upload/status?id=${encodeURIComponent(start.id)}&key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}`);
+          recovered = true;
+          break;
+        } catch(resumeError) {
+          const message = String(resumeError && resumeError.message || '');
+          if(resumeError.status === 401) {
+            try { sessionStorage.removeItem('vf-pw'); } catch (e) {}
+            pw = '';
+            throw new Error('Admin login expired or the Worker rejected this password. Refresh the Admin page and log in again.');
+          }
+          if(resumeError.status === 404 || /Upload session not found|Bad video object key/i.test(message)) {
+            clearUploadResume(file);
+            start = null;
+            $('upMsg').className = 'msg';
+            $('upMsg').textContent = 'The old upload session is no longer available. Starting a fresh upload from the saved video file: ' + file.name;
+            break;
+          }
+          if(resumeError.status && resumeError.status < 500) {
+            throw new Error('Upload server rejected the resume check (HTTP ' + resumeError.status + '): ' + message);
+          }
+          if(attempt === 5) {
+            throw new Error('Could not contact the Vinay Frames upload service after 5 attempts. Your selected video is still saved in this browser. Details: ' + message);
+          }
+          await waitForNetwork(file,0,attempt,message);
         }
       }
+      if(!recovered && start) throw new Error('Upload session could not be verified. Your video is still saved; refresh the Admin page and try again.');
     }
     if(!start){start=await call('POST','/api/admin/upload/start',{filename:file.name,size:file.size,contentType:file.type||''},'application/json');saveUploadResume(file,start);serverState={parts:[]};}
     if (serverState && serverState.status === 'complete' && serverState.video) {

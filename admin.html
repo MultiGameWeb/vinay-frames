@@ -131,7 +131,7 @@ textarea{min-height:64px;resize:vertical}
   </form>
 
   <section>
-    <div class="lhead"><h2>Your videos</h2><div class="acts"><span id="count">Private view counts · admin only</span><button class="btn or" id="autoThumbnails" type="button">Auto-generate missing thumbnails</button></div></div>
+    <div class="lhead"><h2>Your videos</h2><div class="acts"><span id="count">Private view counts · admin only</span><button class="btn or" id="autoThumbnails" type="button">Auto-fix black / missing thumbnails</button></div></div>
     <div class="msg" id="thumbnailMsg" aria-live="polite">Automatically pick a clear frame from every video that has no thumbnail yet.</div>
     <div id="list"></div>
   </section>
@@ -207,6 +207,17 @@ function uploadedAt(value) {
   if (Number.isNaN(date.getTime())) return 'Date not recorded';
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(date) + ' IST';
 }
+$('list').addEventListener('error', e => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest('.item')) return;
+  const card = img.closest('.item');
+  const video = videos.find(item => item.id === card.dataset.id);
+  if (video && video.poster) {
+    video.poster = false;
+    img.remove();
+    $('thumbnailMsg').textContent = 'A missing thumbnail image was detected for ' + (video.title_en || video.filename) + '. Click Auto-fix black / missing thumbnails.';
+  }
+}, true);
 function renderList() {
   $('list').querySelectorAll('img[data-object-url]').forEach(img => { try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (e) {} });
   const shown = videos.filter(v => !v.hidden).length;

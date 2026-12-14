@@ -131,7 +131,8 @@ textarea{min-height:64px;resize:vertical}
   </form>
 
   <section>
-    <div class="lhead"><h2>Your videos</h2><span id="count">Private view counts · admin only</span></div>
+    <div class="lhead"><h2>Your videos</h2><div class="acts"><span id="count">Private view counts · admin only</span><button class="btn or" id="autoThumbnails" type="button">Auto-generate missing thumbnails</button></div></div>
+    <div class="msg" id="thumbnailMsg" aria-live="polite">Automatically pick a clear frame from every video that has no thumbnail yet.</div>
     <div id="list"></div>
   </section>
 </div>
@@ -284,10 +285,10 @@ $('list').addEventListener('click', async e => {
         const useButton = card.querySelector('button[data-a="use-frame"]');
         b.disabled = true; b.textContent = 'Loading video...';
         try {
-          const result = await call('POST', '/api/admin/preview/' + id);
+          // Public videos can be previewed from the existing byte-range stream endpoint.
           player.crossOrigin = 'anonymous';
           player.hidden = false;
-          player.src = result.url;
+          player.src = API + '/api/stream/' + encodeURIComponent(id);
           player.load();
           await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('Video preview timed out. Try again.')), 45000);
@@ -376,6 +377,116 @@ $('list').addEventListener('submit', async e => {
   catch (err) { alertMsg(err.message); }
 });
 function alertMsg(t) { $('upMsg').textContent = t; $('upMsg').className = 'msg err'; }
+
+// Automatically choose the clearest, non-black frame and save it as the video poster.
+async function pickBestVideoFrame(videoId) {
+  const player = document.createElement('video');
+  player.crossOrigin = 'anonymous';
+  player.muted = true;
+  player.playsInline = true;
+  player.preload = 'auto';
+  player.style.cssText = 'position:fixed;left:-10000px;top:0;width:480px;height:270px;opacity:0.01;pointer-events:none';
+  document.body.appendChild(player);
+  const waitEvent = (target, success, fail, timeoutMs = 45000) => new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => { clearTimeout(timer); target.removeEventListener(success, ok); target.removeEventListener(fail, bad); };
+    const ok = () => { cleanup(); resolve(); };
+    const bad = () => { cleanup(); reject(new Error('The video could not be decoded for thumbnail selection.')); };
+    timer = setTimeout(() => { cleanup(); reject(new Error('Video preview timed out.')); }, timeoutMs);
+    target.addEventListener(success, ok, { once: true });
+    target.addEventListener(fail, bad, { once: true });
+  });
+  try {
+    const metadataReady = waitEvent(player, 'loadedmetadata', 'error');
+    player.src = API + '/api/stream/' + encodeURIComponent(videoId);
+    player.load();
+    await metadataReady;
+    if (!Number.isFinite(player.duration) || player.duration <= 0 || !player.videoWidth) throw new Error('Video has no readable duration or frame size.');
+    const fractions = [0.12, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82];
+    let best = null;
+    for (const fraction of fractions) {
+      const margin = Math.min(0.35, player.duration * 0.04);
+      const time = Math.max(0, Math.min(player.duration - margin, player.duration * fraction));
+      if (Math.abs(player.currentTime - time) > 0.05) {
+        const seeked = waitEvent(player, 'seeked', 'error');
+        player.currentTime = time;
+        await seeked;
+      } else if (player.readyState < 2) {
+        await waitEvent(player, 'loadeddata', 'error');
+      }
+      const scale = Math.min(1, 960 / player.videoWidth);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(player.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(player.videoHeight * scale));
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Could not create the thumbnail canvas.');
+      context.drawImage(player, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0, sum = 0, sumSq = 0, saturation = 0;
+      for (let y = 0; y < canvas.height; y += 6) {
+        for (let x = 0; x < canvas.width; x += 6) {
+          const p = (y * canvas.width + x) * 4;
+          const r = pixels[p], g = pixels[p + 1], bl = pixels[p + 2];
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+          sum += luma; sumSq += luma * luma;
+          saturation += Math.max(r, g, bl) - Math.min(r, g, bl);
+          count++;
+        }
+      }
+      const average = sum / Math.max(1, count);
+      const deviation = Math.sqrt(Math.max(0, sumSq / Math.max(1, count) - average * average));
+      const vivid = saturation / Math.max(1, count);
+      const score = average + deviation * 0.9 + vivid * 0.35;
+      if (!best || score > best.score) {
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Could not encode the selected frame.')), 'image/jpeg', 0.9));
+        best = { blob, score, average, time };
+      }
+    }
+    if (!best || best.average < 7) throw new Error('This video appears to contain only black or unreadable frames.');
+    return best;
+  } finally {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    player.remove();
+  }
+}
+$('autoThumbnails').addEventListener('click', async () => {
+  const button = $('autoThumbnails');
+  const message = $('thumbnailMsg');
+  const targets = videos.filter(video => !video.poster && !video.hidden);
+  if (!targets.length) {
+    message.className = 'msg';
+    message.textContent = 'All visible videos already have thumbnails.';
+    return;
+  }
+  if (uploadRunning) { alertMsg('Finish the current upload batch before generating thumbnails.'); return; }
+  button.disabled = true;
+  let completed = 0, failed = [];
+  try {
+    for (const video of targets) {
+      message.className = 'msg';
+      message.textContent = `Selecting a good frame · ${completed + failed.length + 1} of ${targets.length} · ${video.title_en || video.filename}`;
+      try {
+        const frame = await pickBestVideoFrame(video.id);
+        await call('PUT', '/api/admin/poster/' + video.id, frame.blob, 'image/jpeg');
+        video.poster = true;
+        video.posterV = Date.now();
+        completed++;
+      } catch (err) {
+        failed.push((video.title_en || video.filename || video.id) + ': ' + (err.message || 'Could not create thumbnail'));
+      }
+      message.textContent = `Finished ${completed + failed.length} of ${targets.length} · ${failed.length} failed`;
+    }
+    renderList();
+    message.className = failed.length ? 'msg err' : 'msg';
+    message.textContent = failed.length
+      ? `Created ${completed} thumbnail(s). Could not process: ${failed.join(' | ')}`
+      : `Done! Selected and saved thumbnails for ${completed} video(s). Customer page will now show them.`;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // ---------- upload ----------
 $('drop').addEventListener('click', () => chooseVideoFiles());

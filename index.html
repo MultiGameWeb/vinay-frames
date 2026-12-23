@@ -81,11 +81,16 @@ h2{font-size:clamp(28px,4vw,40px)}
 </style>
 <section class="band hero" id="top"><div class="wrap">
   <div class="hrow">
-    <h1><b data-te="ప్రతి కుటుంబ వేడుకకు AI వీడియోలు" style="font-weight:inherit">AI videos for every family moment</b><span data-te="నామకరణం, పెద్దల ఆశీస్సులు, ఆహ్వానాలు">Name reveals, blessings and invitations</span></h1>
     <div>
-      <p data-te="దేవుళ్ళు మీ బిడ్డ పేరు రాసినట్లు. మన మధ్య లేని పెద్దలు ఆశీర్వదించినట్లు. సినిమా ట్రైలర్ లాగా, ఏ భాషలో అయినా.">Your baby's name written by the gods. Blessings from loved ones who are no longer with us. Made like a movie trailer, in any language.</p>
+      <h1><b style="font-weight:inherit" data-te="మీ వేడుకకు ప్రత్యేక AI వీడియోలు">Custom AI videos for your celebration</b></h1>
+      <p class="paid" data-te="డెమోలు ఉచితంగా చూడండి. మీ కోసం వీడియో చేయించుకోవాలంటే ఛార్జీ ఉంటుంది.">Demos are free to watch. We charge for custom videos.</p>
+      <div id="quick"></div>
+    </div>
+    <div>
+      <p data-te="నచ్చిన డెమో కింద WhatsApp బటన్ నొక్కండి. మీ వేడుక తేదీ పంపితే ధర, డెలివరీ తేదీ చెబుతాం.">Choose a demo and tap its WhatsApp button. Send your event date to confirm the price and delivery date.</p>
       <div class="cta">
-        <a class="btn or" href="https://wa.me/917981587505?text=Hi%2C%20I%20want%20an%20AI%20video.%20Please%20share%20details." target="_blank" rel="noopener" data-te="WhatsApp లో ఆర్డర్ చేయండి">Order on WhatsApp</a>
+        <a class="btn or" href="#work" data-te="డెమోలు చూడండి">Watch demos</a>
+        <a class="btn chat" id="direct" href="#contact" data-te="WhatsApp చాట్">Chat on WhatsApp</a>
         <a class="btn ghost" href="#prices" data-te="ధరలు చూడండి">See prices</a>
       </div>
     </div>
@@ -136,6 +141,7 @@ h2{font-size:clamp(28px,4vw,40px)}
   <div class="head"><h2 data-te="మేము చేసిన వీడియోలు">Videos we made</h2><p data-te="మా కస్టమర్ల కోసం చేసిన నిజమైన వీడియోలు. ఇక్కడే ఎన్నిసార్లైనా చూడండి.">Real videos made for our customers. Watch here as many times as you like.</p></div>
   <div class="chips" id="chips" role="group" aria-label="Filter videos"></div>
   <div class="grid2" id="gallery"></div>
+  <p style="text-align:center;margin-top:24px"><a href="#partners" style="color:inherit" data-te="ఫోటోగ్రాఫర్లకు భాగస్వామ్యం">Partner as a photographer</a> · <a href="#reviews" style="color:inherit" data-te="రివ్యూ ఇవ్వండి">Leave a review</a></p>
   <p class="more" data-te="30+ కుటుంబాలకు వీడియోలు చేశాం.">30+ families served.</p>
 </div></section>
 
@@ -157,7 +163,7 @@ h2{font-size:clamp(28px,4vw,40px)}
 @media(max-width:860px){.svc,.note{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="prices"><div class="wrap">
-  <div class="head"><h2 data-te="వీడియోలు మరియు ధరలు">Videos and prices</h2><p data-te="స్పష్టమైన ధరలు. మీ ఆలోచన WhatsApp లో చెప్పండి, మేము మొదలుపెడతాం.">One clear price. Tell us your idea on WhatsApp and we start.</p></div>
+  <div class="head"><h2 data-te="వీడియోలు మరియు ధరలు">Videos and prices</h2><p data-te="ప్యాకేజీ ఎంచుకుని WhatsAppలో తుది ధర తెలుసుకోండి.">Choose a package and confirm your quote on WhatsApp.</p></div>
   <div class="svc" id="services"></div>
   <div class="note">
     <div><b class="o" data-te="ఏ భాషలో అయినా">Any language</b><span data-te="తెలుగు, హిందీ, తమిళం, కన్నడ, మలయాళం, ఇంగ్లీష్ మరియు ఇతర భాషలు.">Telugu, Hindi, Tamil, Kannada, Malayalam, English and more.</span></div>
@@ -196,6 +202,35 @@ h2{font-size:clamp(28px,4vw,40px)}
 footer{background:#0a0a0a;color:#8a8a8a;border-top:1px solid #222;padding:20px max(5vw,16px);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){.end .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+.box .go,#reviewChat{white-space:normal;max-width:100%;padding-block:10px}
+.hero .paid{color:var(--ink);font-weight:600;margin:14px 0}
+.hero{padding-top:clamp(20px,4vw,52px)}
+#quick{border-block:1px solid var(--line)}
+#quick a,.quote{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:inherit;text-decoration:none;min-height:46px;padding:6px 0}
+#quick a+a{border-top:1px solid var(--line)}
+#quick a:hover{text-decoration:underline}
+#quick b,.quote b{font-variant-numeric:tabular-nums}
+.btn.chat{background:#086644;color:white;justify-content:center;white-space:normal;text-align:center;line-height:1.4;padding:12px 17px}
+.vid>div:nth-child(2){padding:16px 18px 10px;overflow-wrap:anywhere}
+.vid .share-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.quote{width:100%;border-top:1px solid var(--line);font-size:15px}
+#connect .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:26px}
+#connect p{color:var(--soft);margin:10px 0 18px}
+@media(max-width:480px){.hero .cta{gap:8px}.hero .cta .btn{font-size:14px;padding:10px 13px}.hero .cta .ghost{min-height:36px;border:none;text-decoration:underline}.vid .chat{width:100%}}
+</style>
+<section class="band" id="connect"><div class="wrap">
+  <div id="partners">
+    <h2 data-te="మీరు ఫోటోగ్రాఫరా?">Photographer or studio?</h2>
+    <p data-te="మీ క్లయింట్లకు మా AI వీడియోలు అందించండి. స్టూడియో పేరు, ఊరు, నెలకు ఎన్ని వీడియోలు కావాలో పంపండి.">Offer AI videos to your clients. Tell us your studio name, city and expected orders per month to discuss a partnership.</p>
+    <a class="btn chat" id="partnerChat" href="#contact" data-te="కలిసి పనిచేద్దాం · WhatsApp">Discuss a partnership on WhatsApp</a>
+  </div>
+  <div id="reviews">
+    <h2 data-te="మీ వీడియో అందిందా?">Received your video?</h2>
+    <p data-te="వీడియోలో మీకు ఏం నచ్చింది? మేము ఏం మెరుగుపరచాలి? మీ అనుమతితోనే మీ అభిప్రాయాన్ని ప్రచురిస్తాం.">What did you like? What could we improve? We’ll only publish feedback with your permission.</p>
+    <a class="btn ghost" id="reviewChat" href="#contact" data-te="WhatsAppలో రివ్యూ పంపండి">Review on WhatsApp</a>
+  </div>
+</div></section>
 <section class="band end" id="contact"><div class="wrap">
   <div>
     <h2 data-te="మీ కుటుంబ వేడుకను మరపురానిదిగా చేయండి">Make your family's moment unforgettable</h2>
@@ -229,28 +264,49 @@ let videos = [
 ];
 
 const services = [
-  {hot:true, msg:'Hi, I want a fresh Name Reveal video for LED screen.',
+  {hot:true,
    name:{en:'Name reveal video', te:'నేమ్ రివీల్ వీడియో'},
    sub:{en:'A fresh custom-made name reveal video for your baby. LED screen-ready video is included.', te:'మీ బిడ్డ కోసం కొత్తగా ప్రత్యేకంగా తయారు చేసే నేమ్ రివీల్ వీడియో. LED స్క్రీన్‌పై ప్రదర్శించడానికి సరిపోయే వీడియో కూడా ఉంటుంది.'},
    rows:[[{en:'New video, made fresh for you · LED screen included', te:'కొత్తగా మీకోసం తయారు చేసే వీడియో · LED స్క్రీన్‌తో'},'₹1,199'],
          [{en:'4K Name Reveal video', te:'4K నేమ్ రివీల్ వీడియో'},'₹2,999']]},
-  {msg:'Hi, I want a Blessings video with 4 or 5 late family members.',
+  {
    name:{en:'Blessings from loved ones', te:'స్వర్గస్తులైన కుటుంబ సభ్యుల ఆశీస్సులు'},
    sub:{en:'Bring 4 or 5 late loved ones together in one video for a wedding, birthday or family function. LED screen-ready video included.', te:'పెళ్లి, పుట్టినరోజు లేదా కుటుంబ వేడుక కోసం మన మధ్య లేని 4 లేదా 5 మంది కుటుంబ సభ్యులను ఒకే వీడియోలో చూపించవచ్చు. LED స్క్రీన్ కోసం వీడియో కూడా ఉంటుంది.'},
    rows:[[{en:'4 or 5 late persons in one video · LED screen included', te:'ఒకే వీడియోలో 4 లేదా 5 మంది స్వర్గస్తులైన వారు · LED స్క్రీన్‌తో'},'₹1,899'],
          [{en:'4K Blessings video', te:'4K ఆశీస్సుల వీడియో'},'₹2,999']]},
-  {msg:'Hi, I want an AI Blessings video for LED screen.',
+  {
    name:{en:'AI Blessings video', te:'AI ఆశీస్సుల వీడియో'},
    sub:{en:'AI-created blessings video for your special occasion. LED screen-ready output is available.', te:'మీ ప్రత్యేక వేడుక కోసం AIతో రూపొందించే ఆశీస్సుల వీడియో. LED స్క్రీన్‌పై ప్రదర్శించడానికి అనుకూలంగా అందిస్తాం.'},
    rows:[[{en:'Starting price · LED screen-ready', te:'ప్రారంభ ధర · LED స్క్రీన్ కోసం కూడా'},'₹1,499+']]},
-  {msg:'Hi, I want an invitation video for my function.',
+  {
    name:{en:'AI invitation video', te:'AI ఆహ్వాన వీడియో'},
    sub:{en:'Invitation videos for weddings, birthdays, housewarmings, cradle ceremonies and other functions.', te:'పెళ్లి, పుట్టినరోజు, గృహప్రవేశం, ఉయ్యాల వేడుక మరియు ఇతర ఫంక్షన్లకు ఆహ్వాన వీడియోలు.'},
    rows:[[{en:'Any invitation video · Starting from', te:'ఏ ఫంక్షన్‌కైనా ఆహ్వాన వీడియో · ప్రారంభ ధర'},'₹499+']] }
 ];
-const ORDER = {en:'Order this', te:'ఇది ఆర్డర్ చేయండి'};
+const shortcuts = [
+  ['name','Name reveal',0],['blessings','AI Blessings',2],['invite','Invitation',3]
+];
+const query = new URLSearchParams(location.search);
+if (['te','en'].includes(query.get('lang'))) lang=query.get('lang');
+const chat = (en,te) => WA + encodeURIComponent(T({en,te}));
+const basePrice = s => s.rows[0][1];
+function orderLink(s,v) {
+  const item = s ? T(s.name)+' · '+basePrice(s) : T(v.kind);
+  const demo = v ? '\n'+T(v.title)+(v.id ? '\n'+location.origin+location.pathname+'?video='+encodeURIComponent(v.id) : '') : '';
+  return chat('Hi Vinay Frames, I’d like a paid custom video. '+item+demo+'\nPlease confirm the price and delivery. My event date is ',
+    'నమస్తే వినయ్ ఫ్రేమ్స్, ఛార్జీ ఉంటుందని చూశాను. ఇలాంటి వీడియో కావాలి. '+item+demo+'\nధర, డెలివరీ వివరాలు చెప్పండి. మా వేడుక తేదీ ');
+}
+function demoOrder(v) {
+  const match = shortcuts.find(x=>x[1]===v.cat);
+  const s = match && services[match[2]];
+  const price = s ? basePrice(s) : T({en:'Ask for a quote',te:'ధర అడగండి'});
+  return '<div class="quote"><span>'+T({en:'Custom video · Paid',te:'మీ వీడియోకి ఛార్జీ ఉంటుంది'})+'</span><b>'+price+'</b></div>'+
+    '<a class="btn chat" href="'+esc(orderLink(s,v))+'" target="_blank" rel="noopener">'+T({en:'Order like this on WhatsApp',te:'ఇలాంటి వీడియో WhatsAppలో ఆర్డర్ చేయండి'})+'</a>';
+}
+const ORDER = {en:'Order on WhatsApp', te:'WhatsAppలో ఆర్డర్ చేయండి'};
 const CATS = [['all',{en:'All',te:'అన్నీ'}],['Name reveal',{en:'Name reveal',te:'నేమ్ రివీల్'}],['AI Blessings',{en:'AI blessings',te:'AI ఆశీస్సులు'}],['Birthday Blessings',{en:'Birthday blessings',te:'పుట్టినరోజు ఆశీస్సులు'}],['Saree Function Blessings',{en:'Saree function blessings',te:'సారె ఫంక్షన్ ఆశీస్సులు'}],['Christian Blessings',{en:'Christian blessings',te:'క్రైస్తవ ఆశీస్సులు'}],['Invitation',{en:'Invitation',te:'ఆహ్వానం'}],['Other',{en:'Other',te:'ఇతర వీడియోలు'}]];
 const CAT_TE = Object.fromEntries(CATS.map(c => [c[0], c[1].te]));
+let catChosen = false;
 let cat = 'all';
 videos = videos.map(v => ({...v, cat:'Name reveal'}));
 const API = (window.VF_API || '').replace(/\/+$/, '');
@@ -270,6 +326,9 @@ async function loadVideos() {
       title: {en: v.title_en || '', te: v.title_te || v.title_en || ''},
       text: {en: v.desc_en || '', te: v.desc_te || v.desc_en || ''}
     }));
+    const campaign = shortcuts.find(x=>x[0]===query.get('demo'));
+    if (!videos.some(v=>v.cat===cat)) cat='all';
+    if (campaign && !query.has('video') && !catChosen && videos.some(v=>v.cat===campaign[1])) cat=campaign[1];
     render();
     const sharedId = new URLSearchParams(location.search).get('video');
     if (sharedId) {
@@ -280,6 +339,17 @@ async function loadVideos() {
 }
 
 function render() {
+  document.getElementById('quick').innerHTML = shortcuts.map(([key,category,i])=>{
+    const s=services[i];
+    const available=videos.some(v=>v.cat===category);
+    return '<a href="'+(available?'#work':'#package-'+i)+'" data-choice="'+key+'"><span>'+T(s.name)+'</span><b>'+basePrice(s)+' ↗</b></a>';
+  }).join('');
+  const general=chat('Hi Vinay Frames, I’d like a paid custom video. Please confirm the price. My occasion and date are ',
+    'నమస్తే, వీడియోకి ఛార్జీ ఉంటుందని చూశాను. ధర వివరాలు చెప్పండి. మా వేడుక, తేదీ ');
+  document.querySelectorAll('#direct,.nav a[href*="wa.me"],.ways .w').forEach(a=>a.href=general);
+  document.getElementById('partnerChat').href=chat('Hi, I’d like to partner with Vinay Frames. Studio / city / orders per month: ',
+    'నమస్తే, మీతో కలిసి పనిచేయాలనుకుంటున్నాను. స్టూడియో / ఊరు / నెలకు ఆర్డర్లు: ');
+  document.getElementById('reviewChat').href=chat('My Vinay Frames review: ','వినయ్ ఫ్రేమ్స్ వీడియోపై నా అభిప్రాయం: ');
   const present = new Set(videos.map(v => v.cat));
   const chips = CATS.filter(c => c[0] === 'all' || present.has(c[0]));
   document.getElementById('chips').innerHTML = chips.length > 1 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
@@ -291,14 +361,14 @@ function render() {
         <span class="wm" aria-hidden="true">Vinay Frames</span>
       </div>
       <div><span class="pill">${esc(T(v.kind))}</span><h3>${esc(T(v.title))}</h3><p>${esc(T(v.text))}</p></div>
-      <div class="share-row"><button class="share-btn" type="button" data-share-video="${esc(v.id || '')}" data-share-title="${esc(T(v.title))}">↗ <span data-te="వీడియో షేర్ చేయండి">Share video</span></button></div>
+      <div class="share-row">${demoOrder(v)}<button class="share-btn" type="button" data-share-video="${esc(v.id || '')}" data-share-title="${esc(T(v.title))}">↗ <span data-te="వీడియో షేర్ చేయండి">Share video</span></button></div>
     </article>`).join('') : `<p class="empty">${lang === 'te' ? 'ఈ విభాగంలో వీడియోలు త్వరలో.' : 'Videos in this section coming soon.'}</p>`;
-  document.getElementById('services').innerHTML = services.map(s => `
-    <div class="box${s.hot ? ' hot' : ''}">
+  document.getElementById('services').innerHTML = services.map((s,i) => `
+    <div id="package-${i}" class="box${s.hot ? ' hot' : ''}">
       <h3>${esc(T(s.name))}</h3>
       <p class="sub">${esc(T(s.sub))}</p>
       <ul class="rows">${s.rows.map(r => `<li><span>${esc(T(r[0]))}</span><b>${esc(r[1])}</b></li>`).join('')}</ul>
-      <a class="btn ${s.hot ? 'or' : 'ghost'} go" href="${WA + encodeURIComponent(s.msg)}" target="_blank" rel="noopener">${esc(T(ORDER))}</a>
+      <a class="btn ${s.hot ? 'or' : 'ghost'} go" href="${esc(orderLink(s))}" target="_blank" rel="noopener">${esc(T(ORDER))}</a>
     </div>`).join('');
   document.querySelectorAll('[data-te]').forEach(el => {
     if (!el.dataset.en) el.dataset.en = el.textContent;
@@ -311,9 +381,20 @@ function render() {
 function setLang(l) { lang = l; try { localStorage.setItem('vf-lang', l); } catch (e) {} render(); }
 document.getElementById('lang-en').addEventListener('click', () => setLang('en'));
 document.getElementById('lang-te').addEventListener('click', () => setLang('te'));
+document.getElementById('quick').addEventListener('click',e=>{
+  const a=e.target.closest('[data-choice]');
+  if(!a) return;
+  e.preventDefault();
+  const [,category,i]=shortcuts.find(x=>x[0]===a.dataset.choice);
+  catChosen=true;
+  const available=videos.some(v=>v.cat===category);
+  cat=available?category:'all';
+  render();
+  document.getElementById(available?'work':'package-'+i).scrollIntoView();
+});
 document.getElementById('chips').addEventListener('click', e => {
   const b = e.target.closest('button[data-cat]'); if (!b) return;
-  cat = b.dataset.cat; render();
+  catChosen=true; cat = b.dataset.cat; render();
 });
 document.getElementById('gallery').addEventListener('click', async e => {
   const b = e.target.closest('button[data-share-video]');

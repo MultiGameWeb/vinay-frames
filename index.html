@@ -254,8 +254,9 @@ const CAT_TE = Object.fromEntries(CATS.map(c => [c[0], c[1].te]));
 let cat = 'all';
 videos = videos.map(v => ({...v, cat:'Name reveal'}));
 const API = (window.VF_API || '').replace(/\/+$/, '');
+const sharedId = new URLSearchParams(location.search).get('video');
 async function loadVideos() {
-  if (!API) return;
+  if (!API || videos.some(v => v.src === sharedId)) return;
   try {
     const r = await fetch(API + '/api/videos');
     if (!r.ok) return;
@@ -271,12 +272,29 @@ async function loadVideos() {
       text: {en: v.desc_en || '', te: v.desc_te || v.desc_en || ''}
     }));
     render();
-    const sharedId = new URLSearchParams(location.search).get('video');
-    if (sharedId) {
-      const sharedCard = document.getElementById('video-' + sharedId);
-      if (sharedCard) sharedCard.scrollIntoView({behavior:'smooth',block:'center'});
-    }
   } catch (e) {}
+}
+
+async function playSharedVideo() {
+  if (!sharedId) return;
+  const player = document.getElementById('video-' + sharedId)?.querySelector('video');
+  if (!player) return;
+  const center = () => player.scrollIntoView({behavior:'instant', block:'center'});
+  center();
+  // Portrait clips change height once their dimensions are known.
+  player.addEventListener('loadedmetadata', center, {once:true});
+  try {
+    await player.play();
+  } catch (error) {
+    if (error.name !== 'NotAllowedError' || !player.isConnected) return;
+    player.muted = true;
+    try {
+      await player.play();
+    } catch {
+      // Leave native controls ready if the browser requires a tap.
+      player.muted = false;
+    }
+  }
 }
 
 function render() {
@@ -285,13 +303,13 @@ function render() {
   document.getElementById('chips').innerHTML = chips.length > 1 ? chips.map(c => `<button type="button" data-cat="${esc(c[0])}" aria-pressed="${c[0] === cat}">${esc(T(c[1]))}</button>`).join('') : '';
   const shown = videos.filter(v => cat === 'all' || v.cat === cat);
   document.getElementById('gallery').innerHTML = shown.length ? shown.map(v => `
-    <article class="vid" id="${v.id ? 'video-' + esc(v.id) : ''}" data-video-id="${esc(v.id || '')}">
+    <article class="vid" id="video-${esc(v.id ?? v.src)}" data-video-id="${esc(v.id || '')}">
       <div class="vbox">
         <video src="${esc(v.src)}" poster="${esc(v.poster)}" controls controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture preload="none" playsinline></video>
         <span class="wm" aria-hidden="true">Vinay Frames</span>
       </div>
       <div><span class="pill">${esc(T(v.kind))}</span><h3>${esc(T(v.title))}</h3><p>${esc(T(v.text))}</p></div>
-      <div class="share-row"><button class="share-btn" type="button" data-share-video="${esc(v.id || '')}" data-share-title="${esc(T(v.title))}">↗ <span data-te="వీడియో షేర్ చేయండి">Share video</span></button></div>
+      <div class="share-row"><button class="share-btn" type="button" data-share-video="${esc(v.id ?? v.src)}" data-share-title="${esc(T(v.title))}">↗ <span data-te="వీడియో షేర్ చేయండి">Share video</span></button></div>
     </article>`).join('') : `<p class="empty">${lang === 'te' ? 'ఈ విభాగంలో వీడియోలు త్వరలో.' : 'Videos in this section coming soon.'}</p>`;
   document.getElementById('services').innerHTML = services.map(s => `
     <div class="box${s.hot ? ' hot' : ''}">
@@ -340,7 +358,7 @@ document.getElementById('gallery').addEventListener('click', async e => {
   }
 });
 render();
-loadVideos();
+loadVideos().then(playSharedVideo);
 
 // Keep portrait clips portrait-shaped on phones; landscape clips remain 16:9.
 document.getElementById('gallery').addEventListener('loadedmetadata', e => {
@@ -354,7 +372,9 @@ document.getElementById('gallery').addEventListener('loadedmetadata', e => {
 
 // one video at a time; no right-click / drag save on videos
 document.addEventListener('play', e => {
-  document.querySelectorAll('video').forEach(v => { if (v !== e.target && !v.muted) v.pause(); });
+  if (e.target.closest('#gallery')) {
+    document.querySelectorAll('#gallery video').forEach(v => { if (v !== e.target) v.pause(); });
+  }
 
   // Count one gallery-video view per video per browser tab session.
   const video = e.target;

@@ -400,10 +400,9 @@ document.getElementById('gallery').addEventListener('playing', async e => {
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });
 document.addEventListener('dragstart', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });
-// pause playing videos when the tab or window is hidden
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) document.querySelectorAll('#gallery video').forEach(v => v.pause());
-});
+// Keep the active video playing when the visitor switches tabs or apps.
+// The browser / operating system may still suspend media when the device is locked
+// or the browser is fully closed; the page itself no longer pauses it on tab hide.
 }
 </script>
 </body>

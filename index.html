@@ -376,21 +376,26 @@ document.addEventListener('play', e => {
     document.querySelectorAll('#gallery video').forEach(v => { if (v !== e.target) v.pause(); });
   }
 
-  // Count one gallery-video view per video per browser tab session.
-  const video = e.target;
-  const card = video && video.closest ? video.closest('#gallery .vid') : null;
-  const id = card && card.dataset.videoId;
-  if (id && API) {
-    const key = 'vf-viewed-' + id;
-    let alreadyCounted = false;
-    try {
-      alreadyCounted = sessionStorage.getItem(key) === '1';
-      if (!alreadyCounted) sessionStorage.setItem(key, '1');
-    } catch (err) {}
-    if (!alreadyCounted) {
-      fetch(API + '/api/view/' + encodeURIComponent(id), { method: 'POST', mode: 'cors', keepalive: true })
-        .catch(() => { try { sessionStorage.removeItem(key); } catch (err) {} });
-    }
+}, true);
+
+// Count confirmed playback once per video per tab, including muted autoplay.
+const startedViews = new Set();
+document.getElementById('gallery').addEventListener('playing', async e => {
+  const id = e.target.closest('.vid')?.dataset.videoId;
+  if (!id || !API || startedViews.has(id)) return;
+  const key = 'vf-view-confirmed-' + id;
+  try { if (sessionStorage.getItem(key)) return; } catch {}
+  startedViews.add(id);
+  try {
+    const response = await fetch(API + '/api/view/' + encodeURIComponent(id),
+      { method: 'POST', mode: 'cors', keepalive: true });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const result = await response.json();
+    if (result.ok !== true) throw new Error('Missing view confirmation');
+    try { sessionStorage.setItem(key, '1'); } catch {}
+  } catch (error) {
+    startedViews.delete(id);
+    console.warn('Could not record view', error);
   }
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest('video, .vbox, .reel')) e.preventDefault(); });

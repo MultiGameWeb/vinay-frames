@@ -132,7 +132,7 @@ textarea{min-height:64px;resize:vertical}
   </form>
 
   <section>
-    <div class="lhead"><h2>Your videos</h2><div class="acts"><span id="count">Private view counts · admin only</span><button class="btn or" id="autoThumbnails" type="button">Auto-fix black / missing thumbnails</button></div></div>
+    <div class="lhead"><h2>Your videos</h2><div class="acts"><span id="count">Private view counts · admin only</span><button type="button" class="btn" id="refreshViews">Refresh views</button><button class="btn or" id="autoThumbnails" type="button">Auto-fix black / missing thumbnails</button></div></div>
     <div class="msg" id="thumbnailMsg" aria-live="polite">Automatically pick a clear frame from every video that has no thumbnail yet.</div>
     <div id="list"></div>
   </section>
@@ -207,6 +207,27 @@ function show() { $('login').style.display = 'none'; $('app').classList.add('on'
 
 // ---------- list ----------
 async function load() { videos = await call('GET', '/api/admin/videos'); renderList(); }
+// Update counts in place so unsaved edits and uploads stay intact.
+async function refreshViews() {
+  const button = $('refreshViews');
+  if (button.disabled || document.hidden || !$('app').classList.contains('on')) return;
+  button.disabled = true;
+  try {
+    const latest = await call('GET', '/api/admin/videos');
+    const counts = new Map(latest.map(v => [v.id, Number(v.views || 0)]));
+    for (const v of videos) if (counts.has(v.id)) v.views = counts.get(v.id);
+    for (const card of $('list').querySelectorAll('.item[data-id]')) {
+      const n = counts.get(card.dataset.id);
+      if (n !== undefined) card.querySelector('[data-views]').textContent = n.toLocaleString() + ' views';
+    }
+    button.textContent = 'Refresh views';
+  } catch {
+    button.textContent = 'Retry view refresh';
+  } finally { button.disabled = false; }
+}
+$('refreshViews').addEventListener('click', refreshViews);
+document.addEventListener('visibilitychange', refreshViews);
+setInterval(refreshViews, 60000);
 function size(b) { return b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : Math.round(b / 1e6) + ' MB'; }
 function uploadedAt(value) {
   if (!value) return 'Date not recorded';
@@ -235,7 +256,7 @@ function renderList() {
       <div class="thumb">${v.poster ? `<img alt="" src="${esc(API)}/api/poster/${esc(v.id)}?v=${esc(v.posterV || 0)}">` : ''}${v.hidden ? '<span class="badge">Hidden</span>' : ''}</div>
       <div>
         <h3>${esc(v.title_en)}</h3>
-        <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${esc((v.filename || 'video.mp4').split('.').pop().toUpperCase())} · ${Number(v.views || 0).toLocaleString()} views${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
+        <div class="meta">${esc(v.category)} · ${size(v.size || 0)} · ${esc((v.filename || 'video.mp4').split('.').pop().toUpperCase())} · <span data-views>${Number(v.views || 0).toLocaleString()} views</span>${v.title_te ? ' · ' + esc(v.title_te) : ''}</div>
         <div class="uploaded-at"><b>Uploaded:</b> ${esc(uploadedAt(v.created))}</div>
         <div class="acts">
           <button class="btn" data-a="hide">${v.hidden ? 'Show on website' : 'Hide'}</button>
